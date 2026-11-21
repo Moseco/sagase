@@ -9,6 +9,7 @@ import 'package:sagase/utils/date_time_utils.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 import '../../../helpers/common/flashcard_set_data.dart';
+import '../../../helpers/common/kanji_data.dart';
 import '../../../helpers/common/vocab_data.dart';
 import '../../../helpers/mocks.dart';
 
@@ -2364,6 +2365,90 @@ void main() {
           message: 'Failed to update flashcards',
         ));
       });
+    });
+
+    test('Similar flashcards use the writing and reading that are shown',
+        () async {
+      // Only has a search-only writing so the front is the same as the kana only vocab
+      final searchOnlyWriting = getVocabSearchOnlyWriting();
+      final kanaOnly = Vocab(id: 1, pos: null, common: true, frequencyScore: 0)
+        ..readings = [
+          const VocabReading(
+            id: 1,
+            vocabId: 1,
+            reading: 'いらっしゃる',
+            readingRomaji: 'irassharu',
+            primaryPair: true,
+          ),
+        ]
+        ..definitions = [
+          const VocabDefinition(
+            id: 1,
+            vocabId: 1,
+            definition: 'definition',
+            waseieigo: false,
+          ),
+        ];
+      // First reading belongs to another writing so the front shows the second reading
+      final readingForOtherWriting = getVocabReadingForOtherWriting();
+      final sameWritingAndReading =
+          Vocab(id: 2, pos: null, common: true, frequencyScore: 0)
+            ..writings = [
+              const VocabWriting(
+                id: 2,
+                vocabId: 2,
+                writing: '泣き面',
+                primaryPair: true,
+              ),
+            ]
+            ..readings = [
+              const VocabReading(
+                id: 2,
+                vocabId: 2,
+                reading: 'なきつら',
+                readingRomaji: 'nakitsura',
+                primaryPair: true,
+              ),
+            ]
+            ..definitions = [
+              const VocabDefinition(
+                id: 2,
+                vocabId: 2,
+                definition: 'definition',
+                waseieigo: false,
+              ),
+            ];
+
+      getAndRegisterDictionaryService(
+        getFlashcardSetFlashcards: [
+          searchOnlyWriting,
+          kanaOnly,
+          readingForOtherWriting,
+          sameWritingAndReading,
+        ],
+        createFlashcardSetReport: FlashcardSetReport(
+          id: 0,
+          flashcardSetId: 0,
+          date: DateTime.now().toInt(),
+          dueFlashcardsCompleted: 0,
+          dueFlashcardsGotWrong: 0,
+          newFlashcardsCompleted: 0,
+        ),
+        getKanji: getKanji1(),
+      );
+
+      // Call initialize
+      var viewModel = FlashcardsViewModel(
+        createDefaultFlashcardSet()..vocabShowReading = true,
+        null,
+        randomSeed: 123,
+      );
+      await viewModel.futureToRun();
+
+      expect(searchOnlyWriting.similarFlashcards, [kanaOnly]);
+      expect(kanaOnly.similarFlashcards, [searchOnlyWriting]);
+      expect(readingForOtherWriting.similarFlashcards, [sameWritingAndReading]);
+      expect(sameWritingAndReading.similarFlashcards, [readingForOtherWriting]);
     });
 
     test('Do not create flashcard set report if not using spaced repetition',

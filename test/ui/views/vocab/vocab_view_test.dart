@@ -593,7 +593,7 @@ void main() {
                   vocabId: 0,
                   reading: 'ジュゴン',
                   readingRomaji: 'jugon',
-                  primaryPair: true,
+                  primaryPair: false,
                   associatedWritings: [],
                 ),
                 const VocabReading(
@@ -601,7 +601,7 @@ void main() {
                   vocabId: 0,
                   reading: 'じゅごん',
                   readingRomaji: 'jugon',
-                  primaryPair: false,
+                  primaryPair: true,
                 ),
               ]
               ..definitions = [

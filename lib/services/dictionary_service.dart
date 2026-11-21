@@ -199,7 +199,7 @@ class DictionaryService {
       List<Vocab> list = List.from(results);
       // Remove vocab not usually written only with kana
       for (int i = 0; i < list.length; i++) {
-        if (list[i].writings != null && !list[i].isUsuallyKanaAlone()) {
+        if (list[i].primaryWriting != null && !list[i].isUsuallyKanaAlone()) {
           list.removeAt(i--);
         }
       }

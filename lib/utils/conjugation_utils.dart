@@ -221,12 +221,13 @@ class ConjugationUtils {
   ) {
     // Get base of the vocab (special exception for 来る to ensure shown in kana)
     late String base;
-    if (vocab.writings == null ||
+    final writing = vocab.primaryWriting;
+    if (writing == null ||
         vocab.isUsuallyKanaAlone() ||
-        vocab.writings?[0].writing == '来る') {
+        writing.writing == '来る') {
       base = vocab.readings[0].reading;
     } else {
-      base = vocab.writings![0].writing;
+      base = writing.writing;
     }
 
     return conjugate(base, pos, form, negative, formal, onum);

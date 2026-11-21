@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+import 'package:drift/drift.dart' as drift;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sagase/datamodels/isar/my_dictionary_list.dart'
     as isar_my_dictionary_list;
@@ -63,6 +64,88 @@ void main() {
         final service = DictionaryService();
         final status = await service.open();
         expect(status, DictionaryStatus.transferInterrupted);
+      });
+    });
+
+    group('getVocabByJapaneseTextToken', () {
+      test('Kana token with vocab that only has search-only writings',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            // Particle only written with kana
+            const VocabsCompanion(
+              id: drift.Value(1469800),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(100210912),
+            ),
+            // Noun written with kanji
+            const VocabsCompanion(
+              id: drift.Value(1537250),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(92899),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1469800),
+              writing: drift.Value('乃'),
+              info: drift.Value([WritingInfo.searchOnlyForm]),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1469800),
+              writing: drift.Value('之'),
+              info: drift.Value([WritingInfo.searchOnlyForm]),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1537250),
+              writing: drift.Value('野'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1469800),
+              reading: drift.Value('の'),
+              readingRomaji: drift.Value('no'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1537250),
+              reading: drift.Value('の'),
+              readingRomaji: drift.Value('no'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1469800),
+              definition: drift.Value('indicates possessive'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1537250),
+              definition: drift.Value('plain; field'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'の',
+            base: 'の',
+            baseReading: 'ノ',
+            rubyTextPairs: [const RubyTextPair(writing: 'の')],
+          ),
+        );
+
+        // Search-only writings do not make the particle a vocab written with kanji
+        expect(results.map((e) => e.id), [1469800]);
+
+        await service.close();
       });
     });
 

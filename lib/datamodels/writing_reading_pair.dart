@@ -14,10 +14,7 @@ class WritingReadingPair {
       List<WritingReadingPair> pairs = [];
       // First create a pair for each non-search form writing
       for (final writing in vocab.writings!) {
-        if (writing.info != null &&
-            writing.info!.contains(WritingInfo.searchOnlyForm)) {
-          continue;
-        }
+        if (writing.isSearchOnlyForm) continue;
         pairs.add(WritingReadingPair(writings: [writing], readings: []));
       }
 
@@ -25,10 +22,7 @@ class WritingReadingPair {
 
       // Sort readings into writings
       for (final reading in vocab.readings) {
-        if (reading.info != null &&
-            reading.info!.contains(ReadingInfo.searchOnlyForm)) {
-          continue;
-        }
+        if (reading.isSearchOnlyForm) continue;
         if (reading.associatedWritings == null) {
           // Add to all pairs
           for (final pair in pairs) {
@@ -86,10 +80,7 @@ class WritingReadingPair {
   ) {
     List<VocabReading> readings = [];
     for (final reading in vocab.readings) {
-      if (reading.info != null &&
-          reading.info!.contains(ReadingInfo.searchOnlyForm)) {
-        continue;
-      }
+      if (reading.isSearchOnlyForm) continue;
       if (pairs.any((pair) => pair.readings.contains(reading))) continue;
       readings.add(reading);
     }
@@ -100,10 +91,7 @@ class WritingReadingPair {
   static List<WritingReadingPair> _readingOnlyPairs(Vocab vocab) {
     List<VocabReading> readings = [];
     for (final reading in vocab.readings) {
-      if (reading.info != null &&
-          reading.info!.contains(ReadingInfo.searchOnlyForm)) {
-        continue;
-      }
+      if (reading.isSearchOnlyForm) continue;
       readings.add(reading);
     }
 

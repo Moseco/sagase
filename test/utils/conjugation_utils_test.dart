@@ -2,6 +2,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'package:sagase/utils/conjugation_utils.dart';
 
+import '../helpers/common/vocab_data.dart';
+
 void main() {
   group('ConjugationUtilsTest', () {
     const conjugationUtils = ConjugationUtils();
@@ -64,6 +66,16 @@ void main() {
       expect(list[0].negative, '怖くない');
       expect(list[1].positive, '怖かった');
       expect(list[1].negative, '怖くなかった');
+    });
+
+    test('conjugate vocab with only search-only writing', () {
+      final list =
+          conjugationUtils.getConjugations(getVocabSearchOnlyWriting());
+
+      // Search-only writing is never shown so the reading is conjugated
+      expect(list![0].positive, 'いらっしゃる');
+      expect(list[0].negative, 'いらっしゃらない');
+      expect(list[1].positive, 'いらっしゃいます');
     });
 
     test('conjugate adjectiveNa', () {

@@ -61,19 +61,14 @@ class VocabViewModel extends FutureViewModel {
     forceOnlyReading =
         writingReadingPairs[0].writings != null && vocab.isUsuallyKanaAlone();
     primaryReading = forceOnlyReading
-        ? vocab.readings.firstWhere(
-            (reading) =>
-                reading.info == null ||
-                !reading.info!.contains(ReadingInfo.searchOnlyForm),
-          )
+        ? vocab.readings.firstWhere((reading) => !reading.isSearchOnlyForm)
         : writingReadingPairs[0].readings[0];
 
     // Get list of kanji to be loaded during initialize function
     Set<String> kanjiStringSet = {};
     if (vocab.writings != null) {
       for (var writing in vocab.writings!) {
-        if (writing.info == null ||
-            !writing.info!.contains(WritingInfo.searchOnlyForm)) {
+        if (!writing.isSearchOnlyForm) {
           final foundKanjiList = kanjiRegExp.allMatches(writing.writing);
           for (var foundKanji in foundKanjiList) {
             kanjiStringSet.add(foundKanji[0]!);
