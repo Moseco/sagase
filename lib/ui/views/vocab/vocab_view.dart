@@ -393,32 +393,26 @@ class _KanjiReadingPairs extends ViewModelWidget<VocabViewModel> {
     List<VocabWriting> writings,
     VocabReading reading,
   ) {
-    List<Widget> children = [];
+    List<InlineSpan> spans = [];
     for (int i = 0; i < writings.length; i++) {
-      final marker = legend.marker(_writingInfo(writings[i]));
-      children.add(
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            _RubyTextWrapper(
-              pairs: viewModel.getRubyTextPairs(
-                writings[i].writing,
-                reading.reading,
-              ),
-            ),
-            if (marker != null) _Marker(marker, afterRubyText: true),
-            if (i != writings.length - 1) const Text(', '),
-          ],
+      if (i != 0) spans.add(const TextSpan(text: ', '));
+      spans.addAll(
+        _RubyTextWrapper.spans(
+          viewModel.getRubyTextPairs(writings[i].writing, reading.reading),
         ),
       );
+      final marker = legend.marker(_writingInfo(writings[i]));
+      if (marker != null) {
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.top,
+            child: _Marker(marker),
+          ),
+        );
+      }
     }
 
-    return Wrap(
-      runSpacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.end,
-      children: children,
-    );
+    return Text.rich(TextSpan(children: spans));
   }
 
   List<InlineSpan> _writingSpans(
@@ -498,37 +492,20 @@ class _InfoLegend {
 // Small raised number referring to the legend
 class _Marker extends StatelessWidget {
   final String text;
-  // Ruby text can't hold the marker inline so it is placed after it in a row
-  // aligned to the bottom and needs to be raised manually
-  final bool afterRubyText;
 
-  const _Marker(this.text, {this.afterRubyText = false});
+  const _Marker(this.text);
 
   @override
   Widget build(BuildContext context) {
-    const fontSize = 12.0;
-    final marker = SelectionContainer.disabled(
+    return SelectionContainer.disabled(
       child: Text(
         text,
         style: TextStyle(
-          fontSize: fontSize,
+          fontSize: 12,
           height: 1,
           color: Theme.of(context).colorScheme.primary,
         ),
       ),
-    );
-    if (!afterRubyText) return marker;
-
-    // Top of the marker is put 1.36 times the font size above the bottom of
-    // the ruby text to match the height of markers in regular text
-    final textScaler = MediaQuery.textScalerOf(context);
-    final baseFontSize = DefaultTextStyle.of(context).style.fontSize ?? 14;
-    return Padding(
-      padding: EdgeInsets.only(
-        bottom:
-            textScaler.scale(baseFontSize) * 1.36 - textScaler.scale(fontSize),
-      ),
-      child: marker,
     );
   }
 }
@@ -544,21 +521,26 @@ class _RubyTextWrapper extends StatelessWidget {
     this.textAlign,
   });
 
+  static List<InlineSpan> spans(
+    List<RubyTextPair> pairs, {
+    double? fontSize,
+  }) {
+    final style = TextStyle(letterSpacing: 0, height: 1.1, fontSize: fontSize);
+    return [
+      for (final pair in pairs)
+        WidgetSpan(
+          child: RubySpanWidget(
+            RubyTextData(pair.writing, ruby: pair.reading, style: style),
+          ),
+        ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
-    List<RubyTextData> rubyTextData = [];
-    for (var rubyTextPair in pairs) {
-      rubyTextData.add(
-        RubyTextData(
-          rubyTextPair.writing,
-          ruby: rubyTextPair.reading,
-        ),
-      );
-    }
-    return RubyText(
-      rubyTextData,
+    return Text.rich(
+      TextSpan(children: spans(pairs, fontSize: fontSize)),
       textAlign: textAlign,
-      style: TextStyle(letterSpacing: 0, height: 1.1, fontSize: fontSize),
     );
   }
 }
