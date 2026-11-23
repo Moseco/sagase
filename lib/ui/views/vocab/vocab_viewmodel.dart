@@ -61,7 +61,12 @@ class VocabViewModel extends FutureViewModel {
     forceOnlyReading =
         writingReadingPairs[0].writings != null && vocab.isUsuallyKanaAlone();
     primaryReading = forceOnlyReading
-        ? vocab.readings.firstWhere((reading) => !reading.isSearchOnlyForm)
+        ? vocab.readings.firstWhere(
+            (reading) =>
+                kanaOnlyReadings.contains(reading) ||
+                writingReadingPairs
+                    .any((pair) => pair.readings.contains(reading)),
+          )
         : writingReadingPairs[0].readings[0];
 
     // Get list of kanji to be loaded during initialize function

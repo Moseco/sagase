@@ -81,6 +81,7 @@ class WritingReadingPair {
     List<VocabReading> readings = [];
     for (final reading in vocab.readings) {
       if (reading.isSearchOnlyForm) continue;
+      if (reading.associatedWritings?.isEmpty != true) continue;
       if (pairs.any((pair) => pair.readings.contains(reading))) continue;
       readings.add(reading);
     }
