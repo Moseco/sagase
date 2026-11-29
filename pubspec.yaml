@@ -20,7 +20,7 @@ dependencies:
   sagase_dictionary:
     git:
       url: https://github.com/Moseco/sagase_dictionary
-      ref: '5729a83'
+      ref: '0f769fe'
 
   # State management
   stacked: ^3.5.0
