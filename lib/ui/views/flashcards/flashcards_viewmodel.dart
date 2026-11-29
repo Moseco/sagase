@@ -8,6 +8,7 @@ import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'package:sagase/services/dictionary_service.dart';
 import 'package:sagase/services/shared_preferences_service.dart';
 import 'package:sagase/utils/furigana_utils.dart';
+import 'package:sagase/utils/vocab_utils.dart';
 import 'package:stacked/stacked.dart';
 import 'package:sagase/utils/date_time_utils.dart';
 import 'package:stacked_services/stacked_services.dart';
@@ -129,14 +130,13 @@ class FlashcardsViewModel extends FutureViewModel {
         // Create string that represents the front of a flashcard
         final front = StringBuffer();
         if (flashcard is Vocab) {
-          if (flashcard.writings != null) {
-            front.write(flashcard.writings![0].writing);
-          }
+          final writing = flashcard.primaryWriting;
+          if (writing != null) front.write(writing.writing);
           if (flashcardSet.vocabShowReading ||
-              flashcard.writings == null ||
+              writing == null ||
               (flashcard.isUsuallyKanaAlone() &&
                   flashcardSet.vocabShowReadingIfRareKanji)) {
-            front.write(flashcard.readings[0].reading);
+            front.write(flashcard.primaryReading.reading);
           }
         } else if (flashcard is Kanji) {
           front.write(flashcard.kanji);
@@ -715,10 +715,9 @@ class FlashcardsViewModel extends FutureViewModel {
 
     vocab.includedKanji = [];
     List<String> kanjiStrings = [];
-    if (vocab.writings != null &&
-        (vocab.writings![0].info == null ||
-            !vocab.writings![0].info!.contains(WritingInfo.searchOnlyForm))) {
-      final foundKanjiList = kanjiRegExp.allMatches(vocab.writings![0].writing);
+    final writing = vocab.primaryWriting;
+    if (writing != null) {
+      final foundKanjiList = kanjiRegExp.allMatches(writing.writing);
       for (var foundKanji in foundKanjiList) {
         // Prevent duplicate kanji
         if (kanjiStrings.contains(foundKanji[0]!)) continue;

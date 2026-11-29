@@ -539,3 +539,182 @@ Vocab getVocabFall() => Vocab(
           ],
         ),
       ];
+
+// First reading belongs to another writing
+Vocab getVocabReadingForOtherWriting() => Vocab(
+      id: 1662980,
+      pos: [PartOfSpeech.noun],
+      common: false,
+      frequencyScore: 0,
+    )
+      ..writings = [
+        const VocabWriting(
+          id: 0,
+          vocabId: 1662980,
+          writing: '泣き面',
+          primaryPair: true,
+        ),
+        const VocabWriting(
+          id: 1,
+          vocabId: 1662980,
+          writing: '泣きっ面',
+          primaryPair: false,
+        ),
+      ]
+      ..readings = [
+        const VocabReading(
+          id: 0,
+          vocabId: 1662980,
+          reading: 'なきっつら',
+          readingRomaji: 'nakittsura',
+          associatedWritings: ['泣きっ面'],
+          primaryPair: false,
+        ),
+        const VocabReading(
+          id: 1,
+          vocabId: 1662980,
+          reading: 'なきつら',
+          readingRomaji: 'nakitsura',
+          associatedWritings: ['泣き面'],
+          primaryPair: true,
+          pitchAccents: [0],
+        ),
+      ]
+      ..definitions = [
+        const VocabDefinition(
+          id: 0,
+          vocabId: 1662980,
+          definition: 'tearful face',
+          waseieigo: false,
+        ),
+      ];
+
+// First reading is not a reading of the kanji
+Vocab getVocabReadingWithoutKanji() => Vocab(
+      id: 1351485,
+      pos: [PartOfSpeech.noun],
+      common: false,
+      frequencyScore: 4956,
+    )
+      ..writings = [
+        const VocabWriting(
+          id: 0,
+          vocabId: 1351485,
+          writing: '菖蒲',
+          primaryPair: true,
+        ),
+      ]
+      ..readings = [
+        const VocabReading(
+          id: 0,
+          vocabId: 1351485,
+          reading: 'アヤメ',
+          readingRomaji: 'ayame',
+          associatedWritings: [],
+          primaryPair: false,
+          pitchAccents: [0],
+        ),
+        const VocabReading(
+          id: 1,
+          vocabId: 1351485,
+          reading: 'あやめ',
+          readingRomaji: 'ayame',
+          primaryPair: true,
+          pitchAccents: [0],
+        ),
+      ]
+      ..definitions = [
+        const VocabDefinition(
+          id: 0,
+          vocabId: 1351485,
+          definition: 'iris (flower)',
+          waseieigo: false,
+        ),
+      ];
+
+// First reading is not a reading of the kanji and usually written with kana
+Vocab getVocabUsuallyKanaReadingWithoutKanji() => Vocab(
+      id: 1595400,
+      pos: [PartOfSpeech.noun],
+      common: true,
+      frequencyScore: 0,
+    )
+      ..writings = [
+        const VocabWriting(
+          id: 0,
+          vocabId: 1595400,
+          writing: '儒艮',
+          info: [WritingInfo.ateji, WritingInfo.rareKanjiForm],
+          primaryPair: true,
+        ),
+        const VocabWriting(
+          id: 1,
+          vocabId: 1595400,
+          writing: '儒良',
+          info: [WritingInfo.ateji, WritingInfo.searchOnlyForm],
+          primaryPair: false,
+        ),
+      ]
+      ..readings = [
+        const VocabReading(
+          id: 0,
+          vocabId: 1595400,
+          reading: 'ジュゴン',
+          readingRomaji: 'jugon',
+          associatedWritings: [],
+          primaryPair: false,
+          pitchAccents: [1],
+        ),
+        const VocabReading(
+          id: 1,
+          vocabId: 1595400,
+          reading: 'じゅごん',
+          readingRomaji: 'jugon',
+          primaryPair: true,
+          pitchAccents: [1],
+        ),
+      ]
+      ..definitions = [
+        const VocabDefinition(
+          id: 0,
+          vocabId: 1595400,
+          definition: 'dugong (Dugong dugon); sea pig',
+          waseieigo: false,
+          miscInfo: [MiscellaneousInfo.usuallyKanaAlone],
+        ),
+      ];
+
+// Only writing is a search-only form so it is shown in kana
+Vocab getVocabSearchOnlyWriting() => Vocab(
+      id: 1000940,
+      pos: [PartOfSpeech.verbGodanAru],
+      common: true,
+      frequencyScore: 36314,
+    )
+      ..writings = [
+        const VocabWriting(
+          id: 0,
+          vocabId: 1000940,
+          writing: '居らっしゃる',
+          info: [WritingInfo.searchOnlyForm],
+          primaryPair: true,
+        ),
+      ]
+      ..readings = [
+        const VocabReading(
+          id: 0,
+          vocabId: 1000940,
+          reading: 'いらっしゃる',
+          readingRomaji: 'irassharu',
+          primaryPair: true,
+          pitchAccents: [4],
+        ),
+      ]
+      ..definitions = [
+        const VocabDefinition(
+          id: 0,
+          vocabId: 1000940,
+          definition: 'to come; to go; to be (somewhere)',
+          waseieigo: false,
+        ),
+      ];

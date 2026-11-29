@@ -5,6 +5,7 @@ import 'package:sagase/ui/widgets/kanji_list_item_large.dart';
 import 'package:sagase/ui/widgets/pitch_accent_text.dart';
 import 'package:sagase/ui/widgets/vocab_list_item.dart';
 import 'package:sagase/utils/enum_utils.dart';
+import 'package:sagase/utils/vocab_utils.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'package:stacked/stacked.dart';
 
@@ -23,21 +24,21 @@ class VocabFlashcardFront extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<Widget> children = [];
+    final writing = vocab.primaryWriting;
+    final reading = vocab.primaryReading;
 
-    if (vocab.writings != null &&
-        (vocab.writings![0].info == null ||
-            !vocab.writings![0].info!.contains(WritingInfo.searchOnlyForm))) {
+    if (writing != null) {
       if (flashcardSet.vocabShowReadingIfRareKanji &&
           vocab.isUsuallyKanaAlone()) {
         // Usually written with kana alone, add faded kanji writing and reading
         children.addAll([
           Text(
-            vocab.writings![0].writing,
+            writing.writing,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 54, color: Colors.grey),
           ),
           Text(
-            vocab.readings[0].reading,
+            reading.reading,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 40),
           ),
@@ -46,7 +47,7 @@ class VocabFlashcardFront extends StatelessWidget {
         // Show kanji writing normally
         children.add(
           Text(
-            vocab.writings![0].writing,
+            writing.writing,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 54),
           ),
@@ -56,7 +57,7 @@ class VocabFlashcardFront extends StatelessWidget {
           // Add reading to be shown with kanji writing
           children.add(
             Text(
-              vocab.readings[0].reading,
+              reading.reading,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 40),
             ),
@@ -67,7 +68,7 @@ class VocabFlashcardFront extends StatelessWidget {
       // Show only reading normally
       children.add(
         Text(
-          vocab.readings[0].reading,
+          reading.reading,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 54),
         ),
@@ -180,21 +181,13 @@ class VocabFlashcardBack extends ViewModelWidget<FlashcardsViewModel> {
     List<Widget> children = [];
 
     // Add kanji writing
-    if (vocab.writings != null &&
-        (vocab.writings![0].info == null ||
-            !vocab.writings![0].info!.contains(WritingInfo.searchOnlyForm))) {
+    final primaryWriting = vocab.primaryWriting;
+    if (primaryWriting != null) {
       late String writingText;
       if (flashcardSet.vocabShowAlternatives) {
-        List<String> writings = [];
-        for (var writing in vocab.writings!) {
-          if (writing.info == null ||
-              !writing.info!.contains(WritingInfo.searchOnlyForm)) {
-            writings.add(writing.writing);
-          }
-        }
-        writingText = writings.join(', ');
+        writingText = vocab.regularWritings.map((e) => e.writing).join(', ');
       } else {
-        writingText = vocab.writings![0].writing;
+        writingText = primaryWriting.writing;
       }
 
       children.add(
@@ -210,48 +203,36 @@ class VocabFlashcardBack extends ViewModelWidget<FlashcardsViewModel> {
     }
 
     // Add reading
+    final primaryReading = vocab.primaryReading;
     List<InlineSpan> readingSpans = [];
     if (flashcardSet.vocabShowPitchAccent &&
-        vocab.readings[0].pitchAccents != null) {
+        primaryReading.pitchAccents != null) {
       readingSpans.add(
         WidgetSpan(
           child: PitchAccentText(
-            text: vocab.readings[0].reading,
+            text: primaryReading.reading,
             pitchAccents: [
-              vocab.readings[0].pitchAccents![0],
+              primaryReading.pitchAccents![0],
             ],
             fontSize: children.isEmpty ? 32 : 24,
           ),
         ),
       );
+    } else {
+      readingSpans.add(TextSpan(text: primaryReading.reading));
+    }
 
-      if (flashcardSet.vocabShowAlternatives) {
-        List<String> readings = [];
-        // Remaining readings
-        for (var reading in vocab.readings) {
-          if (reading.info == null ||
-              !reading.info!.contains(ReadingInfo.searchOnlyForm)) {
-            readings.add(reading.reading);
-          }
-        }
-        // Add to spans
-        if (readings.isNotEmpty) {
-          if (readingSpans.isNotEmpty) readings.insert(0, '');
-          readingSpans.add(TextSpan(text: readings.join(', ')));
+    if (flashcardSet.vocabShowAlternatives) {
+      // Remaining readings, the primary reading is already added
+      final remainingReadings = StringBuffer();
+      for (var reading in vocab.readings) {
+        if (identical(reading, primaryReading)) continue;
+        if (!reading.isSearchOnlyForm) {
+          remainingReadings.write(', ${reading.reading}');
         }
       }
-    } else {
-      if (flashcardSet.vocabShowAlternatives) {
-        List<String> readings = [];
-        for (var reading in vocab.readings) {
-          if (reading.info == null ||
-              !reading.info!.contains(ReadingInfo.searchOnlyForm)) {
-            readings.add(reading.reading);
-          }
-        }
-        readingSpans.add(TextSpan(text: readings.join(', ')));
-      } else {
-        readingSpans.add(TextSpan(text: vocab.readings[0].reading));
+      if (remainingReadings.isNotEmpty) {
+        readingSpans.add(TextSpan(text: remainingReadings.toString()));
       }
     }
 

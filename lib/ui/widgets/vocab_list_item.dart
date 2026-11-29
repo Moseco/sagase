@@ -17,10 +17,10 @@ class VocabListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     late final String title;
-    if (vocab.writings != null &&
-        (vocab.writings![0].info == null ||
-            !vocab.writings![0].info!.contains(WritingInfo.searchOnlyForm))) {
-      title = '${vocab.writings![0].writing}【${vocab.readings[0].reading}】';
+    final writing = vocab.primaryWriting;
+    if (writing != null) {
+      // The reading in the brackets is always the one that belongs to the writing
+      title = '${writing.writing}【${vocab.primaryPairReading.reading}】';
     } else {
       title = vocab.readings[0].reading;
     }

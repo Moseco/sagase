@@ -1259,8 +1259,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: d8fb32d
-      resolved-ref: d8fb32d0a0c1ce8dd6a4b3423e74c4de2feb6879
+      ref: "0f769fe"
+      resolved-ref: "0f769fee917e9688eafe551e1ebee84923c05eeb"
       url: "https://github.com/Moseco/sagase_dictionary"
     source: git
     version: "1.0.0"
