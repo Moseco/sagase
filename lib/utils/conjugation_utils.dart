@@ -2,6 +2,7 @@
 
 import 'package:sagase/datamodels/conjugation.dart';
 import 'package:sagase/datamodels/conjugation_result.dart';
+import 'package:sagase/utils/vocab_utils.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 
 class ConjugationUtils {
@@ -225,7 +226,7 @@ class ConjugationUtils {
     if (writing == null ||
         vocab.isUsuallyKanaAlone() ||
         writing.writing == '来る') {
-      base = vocab.readings[0].reading;
+      base = vocab.primaryReading.reading;
     } else {
       base = writing.writing;
     }

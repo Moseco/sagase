@@ -36,11 +36,49 @@ void main() {
         expect(vocab.primaryReading.reading, 'ジュゴン');
       });
 
+      test('Usually kana vocab', () {
+        expect(getVocabUsuallyKana().primaryReading.reading, 'なぜ');
+      });
+
+      test('First reading is a search-only form', () {
+        final vocab = getVocabSearchOnlyReading();
+
+        // Search-only reading is skipped even if marked as the primary pair
+        expect(vocab.primaryPairReading.reading, 'ゐる');
+        expect(vocab.primaryReading.reading, 'いる');
+      });
+
       test('Vocab with only search-only writings', () {
         final vocab = getVocabSearchOnlyWriting();
 
         expect(vocab.writings, isNotNull);
         expect(vocab.primaryReading.reading, 'いらっしゃる');
+      });
+    });
+
+    group('primaryWritingReading', () {
+      test('Vocab without writings', () {
+        expect(getVocabYes().primaryWritingReading.reading, 'はい');
+      });
+
+      test('First reading belongs to another writing', () {
+        expect(
+          getVocabReadingForOtherWriting().primaryWritingReading.reading,
+          'なきつら',
+        );
+      });
+
+      test('Usually kana vocab with first reading without kanji', () {
+        expect(
+          getVocabUsuallyKanaReadingWithoutKanji()
+              .primaryWritingReading
+              .reading,
+          'じゅごん',
+        );
+      });
+
+      test('First reading is a search-only form', () {
+        expect(getVocabSearchOnlyReading().primaryWritingReading.reading, 'いる');
       });
     });
   });

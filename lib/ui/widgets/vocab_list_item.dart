@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'package:sagase/ui/widgets/common_vocab.dart';
+import 'package:sagase/utils/vocab_utils.dart';
 
 class VocabListItem extends StatelessWidget {
   final Vocab vocab;
@@ -18,11 +19,13 @@ class VocabListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     late final String title;
     final writing = vocab.primaryWriting;
-    if (writing != null) {
+    final reading = vocab.primaryReading;
+    final kanaOnlyForm = reading.associatedWritings?.isEmpty ?? false;
+    if (writing != null && !kanaOnlyForm) {
       // The reading in the brackets is always the one that belongs to the writing
-      title = '${writing.writing}【${vocab.primaryPairReading.reading}】';
+      title = '${writing.writing}【${vocab.primaryWritingReading.reading}】';
     } else {
-      title = vocab.readings[0].reading;
+      title = reading.reading;
     }
 
     final definitionBuffer = StringBuffer();

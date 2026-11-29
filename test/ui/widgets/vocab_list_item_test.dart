@@ -40,6 +40,12 @@ void main() {
       expect(find.text('菖蒲【あやめ】'), findsOne);
     });
 
+    testWidgets('Usually kana vocab', (tester) async {
+      await pumpVocabListItem(tester, getVocabUsuallyKana());
+
+      expect(find.text('何故【なぜ】'), findsOne);
+    });
+
     testWidgets('Usually kana vocab with first reading without kanji',
         (tester) async {
       await pumpVocabListItem(
@@ -47,8 +53,15 @@ void main() {
         getVocabUsuallyKanaReadingWithoutKanji(),
       );
 
-      // Reading in the brackets is still the reading of the writing
-      expect(find.text('儒艮【じゅごん】'), findsOne);
+      // Shown only with the kana-only form like the vocab view
+      expect(find.text('ジュゴン'), findsOne);
+      expect(find.textContaining('儒艮'), findsNothing);
+    });
+
+    testWidgets('First reading is a search-only form', (tester) async {
+      await pumpVocabListItem(tester, getVocabSearchOnlyReading());
+
+      expect(find.text('居る【いる】'), findsOne);
     });
 
     testWidgets('Vocab with only search-only writing', (tester) async {

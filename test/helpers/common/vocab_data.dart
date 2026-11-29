@@ -718,3 +718,78 @@ Vocab getVocabSearchOnlyWriting() => Vocab(
           waseieigo: false,
         ),
       ];
+
+// Usually written with kana and the reading belongs to the writing
+Vocab getVocabUsuallyKana() => Vocab(
+      id: 16,
+      pos: [PartOfSpeech.adverb],
+      common: true,
+      frequencyScore: 0,
+    )
+      ..writings = [
+        const VocabWriting(
+          id: 0,
+          vocabId: 16,
+          writing: '何故',
+          primaryPair: true,
+        ),
+      ]
+      ..readings = [
+        const VocabReading(
+          id: 0,
+          vocabId: 16,
+          reading: 'なぜ',
+          readingRomaji: 'naze',
+          primaryPair: true,
+        ),
+      ]
+      ..definitions = [
+        const VocabDefinition(
+          id: 0,
+          vocabId: 16,
+          definition: 'why; how',
+          waseieigo: false,
+          miscInfo: [MiscellaneousInfo.usuallyKanaAlone],
+        ),
+      ];
+
+// First reading is a search-only form (made-up example)
+Vocab getVocabSearchOnlyReading() => Vocab(
+      id: 17,
+      pos: [PartOfSpeech.verbIchidan],
+      common: true,
+      frequencyScore: 0,
+    )
+      ..writings = [
+        const VocabWriting(
+          id: 0,
+          vocabId: 17,
+          writing: '居る',
+          primaryPair: true,
+        ),
+      ]
+      ..readings = [
+        const VocabReading(
+          id: 0,
+          vocabId: 17,
+          reading: 'ゐる',
+          readingRomaji: 'wiru',
+          info: [ReadingInfo.searchOnlyForm],
+          primaryPair: true,
+        ),
+        const VocabReading(
+          id: 1,
+          vocabId: 17,
+          reading: 'いる',
+          readingRomaji: 'iru',
+          primaryPair: false,
+        ),
+      ]
+      ..definitions = [
+        const VocabDefinition(
+          id: 0,
+          vocabId: 17,
+          definition: 'to be (of animate objects); to exist',
+          waseieigo: false,
+        ),
+      ];

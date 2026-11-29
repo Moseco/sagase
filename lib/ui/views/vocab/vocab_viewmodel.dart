@@ -15,6 +15,7 @@ import 'package:sagase/services/mecab_service.dart';
 import 'package:sagase/services/shared_preferences_service.dart';
 import 'package:sagase/utils/conjugation_utils.dart';
 import 'package:sagase/utils/constants.dart' show kanjiRegExp;
+import 'package:sagase/utils/vocab_utils.dart';
 import 'package:stacked/stacked.dart';
 import 'package:stacked_services/stacked_services.dart';
 
@@ -60,14 +61,7 @@ class VocabViewModel extends FutureViewModel {
 
     forceOnlyReading =
         writingReadingPairs[0].writings != null && vocab.isUsuallyKanaAlone();
-    primaryReading = forceOnlyReading
-        ? vocab.readings.firstWhere(
-            (reading) =>
-                kanaOnlyReadings.contains(reading) ||
-                writingReadingPairs
-                    .any((pair) => pair.readings.contains(reading)),
-          )
-        : writingReadingPairs[0].readings[0];
+    primaryReading = vocab.primaryReading;
 
     // Get list of kanji to be loaded during initialize function
     Set<String> kanjiStringSet = {};

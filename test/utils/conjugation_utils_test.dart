@@ -78,6 +78,52 @@ void main() {
       expect(list[1].positive, 'いらっしゃいます');
     });
 
+    test('conjugate usually kana vocab with search-only first reading', () {
+      final vocab = Vocab(id: 0, pos: null, common: true, frequencyScore: 0)
+        ..writings = [
+          const VocabWriting(
+            id: 0,
+            vocabId: 0,
+            writing: '居る',
+            primaryPair: true,
+          )
+        ]
+        ..readings = [
+          const VocabReading(
+            id: 0,
+            vocabId: 0,
+            reading: 'ゐる',
+            readingRomaji: 'wiru',
+            info: [ReadingInfo.searchOnlyForm],
+            primaryPair: true,
+          ),
+          const VocabReading(
+            id: 1,
+            vocabId: 0,
+            reading: 'いる',
+            readingRomaji: 'iru',
+            primaryPair: false,
+          ),
+        ]
+        ..definitions = [
+          const VocabDefinition(
+            id: 0,
+            vocabId: 0,
+            definition: '',
+            waseieigo: false,
+            pos: [PartOfSpeech.verbIchidan],
+            miscInfo: [MiscellaneousInfo.usuallyKanaAlone],
+          ),
+        ];
+
+      final list = conjugationUtils.getConjugations(vocab);
+
+      // Search-only reading is never shown so the next reading is conjugated
+      expect(list![0].positive, 'いる');
+      expect(list[0].negative, 'いない');
+      expect(list[1].positive, 'います');
+    });
+
     test('conjugate adjectiveNa', () {
       final vocab = Vocab(id: 0, pos: null, common: true, frequencyScore: 0)
         ..writings = [
