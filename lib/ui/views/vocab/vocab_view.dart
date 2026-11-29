@@ -292,9 +292,9 @@ class _KanjiReadingPairs extends ViewModelWidget<VocabViewModel> {
           Text.rich(
             TextSpan(
               children: [
-                WidgetSpan(
+                _inlineWidget(
+                  _Marker('${i + 1}'),
                   alignment: PlaceholderAlignment.top,
-                  child: _Marker('${i + 1}'),
                 ),
                 TextSpan(text: ' ${legend.titles[i]}'),
               ],
@@ -404,9 +404,9 @@ class _KanjiReadingPairs extends ViewModelWidget<VocabViewModel> {
       final marker = legend.marker(_writingInfo(writings[i]));
       if (marker != null) {
         spans.add(
-          WidgetSpan(
+          _inlineWidget(
+            _Marker(marker),
             alignment: PlaceholderAlignment.top,
-            child: _Marker(marker),
           ),
         );
       }
@@ -444,9 +444,9 @@ class _KanjiReadingPairs extends ViewModelWidget<VocabViewModel> {
       final marker = legend.marker(forms[i].$2);
       if (marker != null) {
         spans.add(
-          WidgetSpan(
+          _inlineWidget(
+            _Marker(marker),
             alignment: PlaceholderAlignment.top,
-            child: _Marker(marker),
           ),
         );
       }
@@ -489,6 +489,16 @@ class _InfoLegend {
   }
 }
 
+WidgetSpan _inlineWidget(
+  Widget child, {
+  PlaceholderAlignment alignment = PlaceholderAlignment.bottom,
+}) {
+  return WidgetSpan(
+    alignment: alignment,
+    child: MediaQuery.withNoTextScaling(child: child),
+  );
+}
+
 // Small raised number referring to the legend
 class _Marker extends StatelessWidget {
   final String text;
@@ -528,8 +538,8 @@ class _RubyTextWrapper extends StatelessWidget {
     final style = TextStyle(letterSpacing: 0, height: 1.1, fontSize: fontSize);
     return [
       for (final pair in pairs)
-        WidgetSpan(
-          child: RubySpanWidget(
+        _inlineWidget(
+          RubySpanWidget(
             RubyTextData(pair.writing, ruby: pair.reading, style: style),
           ),
         ),
