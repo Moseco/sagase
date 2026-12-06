@@ -4,8 +4,6 @@ PODS:
   - Flutter (1.0.0)
   - flutter_exif_rotation (0.3.0):
     - Flutter
-  - flutter_keyboard_visibility (0.0.1):
-    - Flutter
   - flutter_statusbarcolor_ns (0.0.1):
     - Flutter
   - google_mlkit_commons (0.13.0):
@@ -97,7 +95,6 @@ DEPENDENCIES:
   - disk_space_plus (from `.symlinks/plugins/disk_space_plus/ios`)
   - Flutter (from `Flutter`)
   - flutter_exif_rotation (from `.symlinks/plugins/flutter_exif_rotation/ios`)
-  - flutter_keyboard_visibility (from `.symlinks/plugins/flutter_keyboard_visibility/ios`)
   - flutter_statusbarcolor_ns (from `.symlinks/plugins/flutter_statusbarcolor_ns/ios`)
   - google_mlkit_commons (from `.symlinks/plugins/google_mlkit_commons/ios`)
   - google_mlkit_digital_ink_recognition (from `.symlinks/plugins/google_mlkit_digital_ink_recognition/ios`)
@@ -133,8 +130,6 @@ EXTERNAL SOURCES:
     :path: Flutter
   flutter_exif_rotation:
     :path: ".symlinks/plugins/flutter_exif_rotation/ios"
-  flutter_keyboard_visibility:
-    :path: ".symlinks/plugins/flutter_keyboard_visibility/ios"
   flutter_statusbarcolor_ns:
     :path: ".symlinks/plugins/flutter_statusbarcolor_ns/ios"
   google_mlkit_commons:
@@ -152,9 +147,8 @@ EXTERNAL SOURCES:
 
 SPEC CHECKSUMS:
   disk_space_plus: a36391fb5f732dbdd29628b0bac5a1acbd43aaef
-  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   flutter_exif_rotation: 5406455759acacf1f7b1b83e85dbb545340d6e9c
-  flutter_keyboard_visibility: 4625131e43015dbbe759d9b20daaf77e0e3f6619
   flutter_statusbarcolor_ns: 28ea17050f37c962fe05a4722a6d43afc4fca76b
   google_mlkit_commons: b2c0a76e7ef4ff555e70e5d71f21d66ce3d08a97
   google_mlkit_digital_ink_recognition: f59b44fccf63c628f442540cd7433700025f2201
