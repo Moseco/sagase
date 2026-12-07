@@ -80,7 +80,7 @@ dependencies:
   mecab_dart:
     git:
       url: https://github.com/Moseco/mecab_dart
-      ref: 'e4dc271'
+      ref: '41acc80'
   path: ^1.8.3
   flutter_file_dialog: ^3.0.3
   url_launcher: ^6.1.12
@@ -93,21 +93,21 @@ dependencies:
     git:
       url: https://github.com/Moseco/uri-to-file
       ref: '3b7fd23'
-  security_scoped_resource: ^0.0.2
+  accessing_security_scoped_resource: ^3.5.0
   sanitize_filename: ^1.0.5
   camera: ^0.12.0
   image_picker: ^1.1.2
   flutter_exif_rotation:
     git:
       url: https://github.com/Moseco/flutter_exif_rotation
-      ref: '55b72de'
+      ref: 'caed8ec'
   device_info_plus: ^13.2.0
 
 dependency_overrides:
   flutter_statusbarcolor_ns:
     git:
       url: https://github.com/moseco/flutter_statusbarcolor/
-      ref: '3fd1a9b'
+      ref: 'e4f0ee9'
 
 dev_dependencies:
   flutter_test:
