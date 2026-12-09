@@ -84,7 +84,7 @@ class DownloadService {
       _streamController?.close();
       _streamController = StreamController<double>();
 
-      return _downloadFile(
+      return await _downloadFile(
         locator<SharedPreferencesService>().getProperNounsEnabled()
             ? DownloadOptions.getDictionaryWithProperNounsUrl()
             : DownloadOptions.getDictionaryUrl(),
@@ -121,7 +121,7 @@ class DownloadService {
       _streamController?.close();
       _streamController = StreamController<double>();
 
-      return _downloadFile(
+      return await _downloadFile(
         DownloadOptions.getMecabUrl(),
         path.join(
           (await path_provider.getApplicationCacheDirectory()).path,
@@ -157,7 +157,7 @@ class DownloadService {
       _streamController?.close();
       _streamController = StreamController<double>();
 
-      return _downloadFile(
+      return await _downloadFile(
         DownloadOptions.getProperNounDictionaryUrl(),
         path.join(
           (await path_provider.getApplicationCacheDirectory()).path,

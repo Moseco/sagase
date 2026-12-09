@@ -7,9 +7,9 @@ version: 1.6.0+31
 
 environment:
   sdk: '>=3.0.5 <4.0.0'
-  flutter: 3.44.9
+  flutter: 3.47.9
 
-isar_version: &isar_version 3.3.2
+isar_version: &isar_version 3.4.1
 
 dependencies:
   flutter:
@@ -49,7 +49,7 @@ dependencies:
     git:
       url: https://github.com/Moseco/RubyText
       ref: '24c7a22'
-  introduction_screen: ^3.1.11
+  introduction_screen: ^4.0.0
   percent_indicator: ^4.2.3
   tutorial_coach_mark: ^1.2.11
   flutter_markdown: ^0.7.3+2
@@ -80,34 +80,34 @@ dependencies:
   mecab_dart:
     git:
       url: https://github.com/Moseco/mecab_dart
-      ref: 'bed21bb'
+      ref: '41acc80'
   path: ^1.8.3
   flutter_file_dialog: ^3.0.3
   url_launcher: ^6.1.12
   dio: ^5.3.3
   in_app_review: ^2.0.8
-  disk_space_plus: ^0.2.6
+  disk_space_plus: ^0.2.8
   share_plus: ^13.2.0
   app_links: ^7.0.0
   uri_to_file:
     git:
-      url: https://github.com/chan150/uri-to-file
-      ref: 'ddb5dff'
-  security_scoped_resource: ^0.0.2
+      url: https://github.com/Moseco/uri-to-file
+      ref: '3b7fd23'
+  accessing_security_scoped_resource: ^3.5.0
   sanitize_filename: ^1.0.5
   camera: ^0.12.0
   image_picker: ^1.1.2
   flutter_exif_rotation:
     git:
       url: https://github.com/Moseco/flutter_exif_rotation
-      ref: '55b72de'
+      ref: 'caed8ec'
   device_info_plus: ^13.2.0
 
 dependency_overrides:
   flutter_statusbarcolor_ns:
     git:
       url: https://github.com/moseco/flutter_statusbarcolor/
-      ref: '3fd1a9b'
+      ref: 'e4f0ee9'
 
 dev_dependencies:
   flutter_test:

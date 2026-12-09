@@ -69,7 +69,7 @@ class DictionaryService {
       );
 
       if (validate) {
-        return _validateDictionary();
+        return await _validateDictionary();
       } else {
         return DictionaryStatus.valid;
       }
@@ -358,7 +358,7 @@ class DictionaryService {
 
   Future<MyDictionaryList?> importMyDictionaryList(String path) async {
     try {
-      return _database.myDictionaryListsDao
+      return await _database.myDictionaryListsDao
           .importShare(await File(path).readAsString());
     } catch (_) {
       return null;
@@ -775,7 +775,7 @@ class DictionaryService {
       final userBackup = UserBackup.fromBackupJson(await file.readAsString());
       if (userBackup == null) return false;
 
-      return _importUserBackup(userBackup);
+      return await _importUserBackup(userBackup);
     } catch (_) {
       return false;
     }

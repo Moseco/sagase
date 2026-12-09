@@ -10,7 +10,7 @@ import 'package:sagase/services/dictionary_service.dart';
 import 'package:sagase/services/shared_preferences_service.dart';
 import 'package:sagase/ui/views/search/search_viewmodel.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
-import 'package:security_scoped_resource/security_scoped_resource.dart';
+import 'package:accessing_security_scoped_resource/accessing_security_scoped_resource.dart';
 import 'package:stacked/stacked.dart';
 import 'package:stacked_services/stacked_services.dart';
 import 'package:sagase/utils/constants.dart'
@@ -102,17 +102,24 @@ class HomeViewModel extends IndexTrackingViewModel {
 
     // If iOS, get permission, copy to cache, and release permission
     if (Platform.isIOS) {
-      if (await SecurityScopedResource.instance
-          .startAccessingSecurityScopedResource(file)) {
-        final newFile = await file.copy(
-          path.join(
-            (await path_provider.getApplicationCacheDirectory()).path,
-            'import.sagase',
-          ),
-        );
-        await SecurityScopedResource.instance
-            .stopAccessingSecurityScopedResource(file);
-        file = newFile;
+      final scopedResource = AccessingSecurityScopedResource();
+      final originalPath = file.absolute.path;
+      if (await scopedResource
+          .startAccessingSecurityScopedResourceWithFilePath(originalPath)) {
+        try {
+          file = await file.copy(
+            path.join(
+              (await path_provider.getApplicationCacheDirectory()).path,
+              'import.sagase',
+            ),
+          );
+        } catch (_) {
+          _snackbarService.showSnackbar(message: 'Failed to get import file');
+          return;
+        } finally {
+          await scopedResource
+              .stopAccessingSecurityScopedResourceWithFilePath(originalPath);
+        }
       }
     }
 
@@ -196,6 +203,8 @@ class HomeViewModel extends IndexTrackingViewModel {
           }
         }
         break;
+      default:
+        _snackbarService.showSnackbar(message: 'Unsupported file');
     }
 
     // Cleanup files
