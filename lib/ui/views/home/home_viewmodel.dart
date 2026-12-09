@@ -203,6 +203,8 @@ class HomeViewModel extends IndexTrackingViewModel {
           }
         }
         break;
+      default:
+        _snackbarService.showSnackbar(message: 'Unsupported file');
     }
 
     // Cleanup files
