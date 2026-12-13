@@ -139,11 +139,588 @@ void main() {
             base: 'の',
             baseReading: 'ノ',
             rubyTextPairs: [const RubyTextPair(writing: 'の')],
+            pos: PartOfSpeech.particle,
           ),
         );
 
         // Search-only writings do not make the particle a vocab written with kanji
         expect(results.map((e) => e.id), [1469800]);
+
+        await service.close();
+      });
+
+      test('Kanji token that is a search-only writing of another vocab',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1445160),
+              common: drift.Value(true),
+            ),
+            const VocabsCompanion(
+              id: drift.Value(2252690),
+              pos: drift.Value([PartOfSpeech.prefix]),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1445160),
+              writing: drift.Value('度'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(2252690),
+              writing: drift.Value('度'),
+              info: drift.Value([WritingInfo.searchOnlyForm]),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1445160),
+              reading: drift.Value('ど'),
+              readingRomaji: drift.Value('do'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2252690),
+              reading: drift.Value('ど'),
+              readingRomaji: drift.Value('do'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1445160),
+              definition: drift.Value('degree'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2252690),
+              definition: drift.Value('extreme; ultra'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: '度',
+            base: '度',
+            baseReading: 'ド',
+            rubyTextPairs: [const RubyTextPair(writing: '度', reading: 'ど')],
+          ),
+        );
+
+        expect(results.map((e) => e.id), [1445160]);
+
+        await service.close();
+      });
+
+      test('Kana token that is a search-only reading of another vocab',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1073710),
+              common: drift.Value(true),
+            ),
+            const VocabsCompanion(id: drift.Value(2003200)),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1073710),
+              reading: drift.Value('スモッグ'),
+              readingSearchForm: drift.Value('すもっぐ'),
+              readingRomaji: drift.Value('sumoggu'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2003200),
+              reading: drift.Value('スモック'),
+              readingSearchForm: drift.Value('すもっく'),
+              readingRomaji: drift.Value('sumokku'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2003200),
+              reading: drift.Value('スモッグ'),
+              readingSearchForm: drift.Value('すもっぐ'),
+              readingRomaji: drift.Value('sumoggu'),
+              info: drift.Value([ReadingInfo.searchOnlyForm]),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1073710),
+              definition: drift.Value('smog'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2003200),
+              definition: drift.Value('smock'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'スモッグ',
+            base: 'スモッグ',
+            baseReading: 'スモッグ',
+            rubyTextPairs: [const RubyTextPair(writing: 'スモッグ')],
+          ),
+        );
+
+        expect(results.map((e) => e.id), [1073710]);
+
+        await service.close();
+      });
+
+      test('Katakana token that is a search-only reading of another vocab',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1246850),
+              common: drift.Value(true),
+            ),
+            const VocabsCompanion(id: drift.Value(2131810)),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1246850),
+              writing: drift.Value('熊'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(2131810),
+              writing: drift.Value('隈'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1246850),
+              reading: drift.Value('くま'),
+              readingRomaji: drift.Value('kuma'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1246850),
+              reading: drift.Value('クマ'),
+              readingSearchForm: drift.Value('くま'),
+              readingRomaji: drift.Value('kuma'),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2131810),
+              reading: drift.Value('くま'),
+              readingRomaji: drift.Value('kuma'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2131810),
+              reading: drift.Value('クマ'),
+              readingSearchForm: drift.Value('くま'),
+              readingRomaji: drift.Value('kuma'),
+              info: drift.Value([ReadingInfo.searchOnlyForm]),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1246850),
+              definition: drift.Value('bear'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2131810),
+              definition: drift.Value('corner; nook; recess'),
+              miscInfo: drift.Value([MiscellaneousInfo.usuallyKanaAlone]),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'クマ',
+            base: 'クマ',
+            baseReading: 'クマ',
+            rubyTextPairs: [const RubyTextPair(writing: 'クマ')],
+          ),
+        );
+
+        // The katakana spelling is only a regular reading of 熊, even though
+        // both vocab have the regular hiragana reading くま
+        expect(results.map((e) => e.id), [1246850]);
+
+        await service.close();
+      });
+
+      test('Kana token that matches a reading with middle dots', () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(id: drift.Value(2196190)),
+            const VocabsCompanion(id: drift.Value(5740788)),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(2196190),
+              writing: drift.Value('ＤＮＡ'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(5740788),
+              writing: drift.Value('ＤｅＮＡ'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2196190),
+              reading: drift.Value('ディー・エヌ・エー'),
+              readingSearchForm: drift.Value('でぃー・えぬ・えー'),
+              readingRomaji: drift.Value('dii enu ee'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2196190),
+              reading: drift.Value('ディーエヌエー'),
+              readingSearchForm: drift.Value('でぃーえぬえー'),
+              readingRomaji: drift.Value('diienuee'),
+              info: drift.Value([ReadingInfo.searchOnlyForm]),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(5740788),
+              reading: drift.Value('ディーエヌエー'),
+              readingSearchForm: drift.Value('でぃーえぬえー'),
+              readingRomaji: drift.Value('diienuee'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2196190),
+              definition: drift.Value('deoxyribonucleic acid; DNA'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(5740788),
+              definition: drift.Value('DeNA Co., Ltd.'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'ディーエヌエー',
+            base: 'ディーエヌエー',
+            baseReading: 'ディーエヌエー',
+            rubyTextPairs: [const RubyTextPair(writing: 'ディーエヌエー')],
+          ),
+        );
+
+        // The search-only form only removes the middle dots of a regular
+        // reading, so it is not a reason to exclude the vocab
+        expect(results.map((e) => e.id), unorderedEquals([2196190, 5740788]));
+
+        await service.close();
+      });
+
+      test('Search-only writing of a vocab that ranks higher is kept',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1597790),
+              pos: drift.Value([PartOfSpeech.verbGodanU]),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(500),
+            ),
+            const VocabsCompanion(
+              id: drift.Value(2830282),
+              pos: drift.Value([PartOfSpeech.verbGodanU]),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1597790),
+              writing: drift.Value('付き合う'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1597790),
+              writing: drift.Value('つき合う'),
+              info: drift.Value([WritingInfo.searchOnlyForm]),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(2830282),
+              writing: drift.Value('突き合う'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(2830282),
+              writing: drift.Value('つき合う'),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1597790),
+              reading: drift.Value('つきあう'),
+              readingRomaji: drift.Value('tsukiau'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2830282),
+              reading: drift.Value('つきあう'),
+              readingRomaji: drift.Value('tsukiau'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1597790),
+              definition: drift.Value('to associate with'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2830282),
+              definition: drift.Value('to poke each other'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'つき合っ',
+            base: 'つき合う',
+            baseReading: 'ツキアウ',
+            rubyTextPairs: [const RubyTextPair(writing: 'つき合っ')],
+            pos: PartOfSpeech.verbGodanU,
+          ),
+        );
+
+        expect(results.map((e) => e.id), [1597790, 2830282]);
+
+        await service.close();
+      });
+
+      test('Kana token of a noun ranks vocab by frequency', () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1343100),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(415189),
+            ),
+            const VocabsCompanion(
+              id: drift.Value(2264910),
+              frequencyScore: drift.Value(366731),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1343100),
+              writing: drift.Value('所'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(2264910),
+              writing: drift.Value('野老'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1343100),
+              reading: drift.Value('ところ'),
+              readingRomaji: drift.Value('tokoro'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2264910),
+              reading: drift.Value('ところ'),
+              readingRomaji: drift.Value('tokoro'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1343100),
+              definition: drift.Value('place'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2264910),
+              definition: drift.Value('Dioscorea tokoro'),
+              miscInfo: drift.Value([MiscellaneousInfo.usuallyKanaAlone]),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'ところ',
+            base: 'ところ',
+            baseReading: 'トコロ',
+            rubyTextPairs: [const RubyTextPair(writing: 'ところ')],
+          ),
+        );
+
+        // Being usually written with kana does not put the rare 野老 first
+        expect(results.map((e) => e.id), [1343100, 2264910]);
+
+        await service.close();
+      });
+
+      test('Kana token of a function word prefers vocab written with kana',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(2017560),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(410994),
+            ),
+            const VocabsCompanion(
+              id: drift.Value(1409800),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(412013),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1409800),
+              writing: drift.Value('対'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2017560),
+              reading: drift.Value('たい'),
+              readingRomaji: drift.Value('tai'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1409800),
+              reading: drift.Value('たい'),
+              readingRomaji: drift.Value('tai'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2017560),
+              definition: drift.Value('want to do'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1409800),
+              definition: drift.Value('versus'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'たい',
+            base: 'たい',
+            baseReading: 'タイ',
+            rubyTextPairs: [const RubyTextPair(writing: 'たい')],
+            pos: PartOfSpeech.auxiliary,
+          ),
+        );
+
+        // The auxiliary is kept even though 対 ranks higher
+        expect(results.map((e) => e.id), [2017560]);
+
+        await service.close();
+      });
+
+      test('Kana token that another vocab only matches in different kana',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1407980),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(414041),
+            ),
+            const VocabsCompanion(
+              id: drift.Value(2198520),
+              frequencyScore: drift.Value(329072),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1407980),
+              writing: drift.Value('多分'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1407980),
+              reading: drift.Value('たぶん'),
+              readingRomaji: drift.Value('tabun'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(2198520),
+              reading: drift.Value('タブン'),
+              readingSearchForm: drift.Value('たぶん'),
+              readingRomaji: drift.Value('tabun'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1407980),
+              definition: drift.Value('probably'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(2198520),
+              definition: drift.Value('tabun (nerve agent)'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'たぶん',
+            base: 'たぶん',
+            baseReading: 'タブン',
+            rubyTextPairs: [const RubyTextPair(writing: 'たぶん')],
+            pos: PartOfSpeech.adverb,
+          ),
+        );
+
+        // Katakana タブン is not kept for hiragana たぶん even though it is only
+        // written with kana
+        expect(results.map((e) => e.id), [1407980]);
 
         await service.close();
       });

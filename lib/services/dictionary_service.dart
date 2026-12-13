@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math';
 
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/material.dart' show StringCharacters;
@@ -152,8 +153,10 @@ class DictionaryService {
       return [];
     }
 
+    final isKanaToken = _kanaKit.isKana(token.base);
+
     late List<Vocab> results;
-    if (_kanaKit.isKana(token.base)) {
+    if (isKanaToken) {
       // Search by reading only
       results = await _database.vocabsDao.getByReading(token.base);
     } else {
@@ -169,6 +172,31 @@ class DictionaryService {
     }
 
     if (results.length <= 1) return results;
+
+    // Text often uses search-only forms of common words, such as つき合う for
+    // 付き合う, so a search-only match is only dropped when a regular match
+    // ranks higher
+    final searchOnlyIds = {
+      for (final vocab in results)
+        if (isKanaToken
+            ? _matchesOnlySearchOnlyReading(vocab, token.base)
+            : _matchesOnlySearchOnlyWriting(vocab, token.base))
+          vocab.id,
+    };
+    if (searchOnlyIds.isNotEmpty && searchOnlyIds.length < results.length) {
+      final bestRegularScore = results
+          .where((vocab) => !searchOnlyIds.contains(vocab.id))
+          .map(_getVocabScore)
+          .reduce(max);
+      final list = [
+        for (final vocab in results)
+          if (!searchOnlyIds.contains(vocab.id) ||
+              _getVocabScore(vocab) >= bestRegularScore)
+            vocab,
+      ];
+      if (list.length == 1) return list;
+      results = list;
+    }
 
     // Check part of speech
     if (token.pos != null) {
@@ -195,46 +223,78 @@ class DictionaryService {
     }
 
     // If only kana, try to limit returned vocab
-    if (_kanaKit.isKana(token.base)) {
-      List<Vocab> list = List.from(results);
-      // Remove vocab not usually written only with kana
-      for (int i = 0; i < list.length; i++) {
-        if (list[i].primaryWriting != null && !list[i].isUsuallyKanaAlone()) {
-          list.removeAt(i--);
-        }
+    if (isKanaToken) {
+      // getByReading also matches readings in different kana, such as katakana
+      // タブン for hiragana たぶん
+      List<Vocab> list = [
+        for (final vocab in results)
+          if (vocab.readings.any((reading) => reading.reading == token.base))
+            vocab,
+      ];
+      if (list.length == 1) return list;
+      if (list.isEmpty) list = results;
+
+      // Function words written in kana are usually words written only in kana,
+      // such as 且つ for かつ. Nouns, verbs and adjectives written in kana are
+      // often common words usually written with kanji, such as 所 for ところ,
+      // so for them the frequency score decides
+      if (_kanaFunctionWordPos.contains(token.pos)) {
+        final kanaList = [
+          for (final vocab in list)
+            if (vocab.primaryWriting == null || vocab.isUsuallyKanaAlone())
+              vocab,
+        ];
+        if (kanaList.isNotEmpty) list = kanaList;
       }
 
-      if (list.length == 1) {
-        return list;
-      } else if (list.isEmpty) {
-        list = List.from(results);
-      }
-
-      // Remove vocab with reading not in the first kanji reading pair
-      outer:
-      for (int i = 0; i < list.length; i++) {
-        for (var reading in list[i].readings) {
-          if (token.base == reading.reading) {
-            continue outer;
-          }
-        }
-        list.removeAt(i--);
-      }
-
-      if (list.isNotEmpty) return list..sort(_compareVocab);
+      return list..sort(_compareVocab);
     }
 
     return results..sort(_compareVocab);
+  }
+
+  static const _kanaFunctionWordPos = {
+    PartOfSpeech.particle,
+    PartOfSpeech.auxiliary,
+    PartOfSpeech.adverb,
+    PartOfSpeech.conjunction,
+    PartOfSpeech.interjection,
+    PartOfSpeech.adjectivePn,
+    PartOfSpeech.prefix,
+  };
+
+  bool _matchesOnlySearchOnlyWriting(Vocab vocab, String text) {
+    final matching = [
+      for (final writing in vocab.writings ?? <VocabWriting>[])
+        if (writing.writing == text) writing,
+    ];
+    return matching.isNotEmpty &&
+        matching.every((writing) => writing.isSearchOnlyForm);
+  }
+
+  // Readings are matched the same way as getByReading, but ignoring middle dots
+  // because search-only forms are often a regular reading without them
+  bool _matchesOnlySearchOnlyReading(Vocab vocab, String text) {
+    final searchForm = _kanaKit.toHiragana(text);
+    final matching = [
+      for (final reading in vocab.readings)
+        if (reading.reading.replaceAll('・', '') == text ||
+            reading.readingSearchForm?.replaceAll('・', '') == searchForm)
+          reading,
+    ];
+    return matching.isNotEmpty &&
+        matching.every((reading) => reading.isSearchOnlyForm);
   }
 
   // Function to be used with list.sort
   // Compare by frequency score and commonness
   // b - a so that the list will be sorted from highest to lowest
   int _compareVocab(Vocab a, Vocab b) {
-    return b.frequencyScore +
-        (b.common ? 1 : 0) -
-        a.frequencyScore -
-        (a.common ? 1 : 0);
+    return _getVocabScore(b) - _getVocabScore(a);
+  }
+
+  int _getVocabScore(Vocab vocab) {
+    return vocab.frequencyScore + (vocab.common ? 1 : 0);
   }
 
   Future<Kanji?> getKanji(String kanji) async {
