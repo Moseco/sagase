@@ -8,6 +8,7 @@ import 'package:sagase/services/digital_ink_service.dart';
 import 'package:sagase/services/download_service.dart';
 import 'package:sagase/services/mecab_service.dart';
 import 'package:sagase/services/shared_preferences_service.dart';
+import 'package:sagase/services/text_to_speech_service.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'package:stacked_services/stacked_services.dart';
 import 'package:sagase/utils/constants.dart' as constants;
@@ -28,6 +29,7 @@ export 'mocks.mocks.dart';
   MockSpec<MecabService>(onMissingStub: OnMissingStub.throwException),
   MockSpec<DigitalInkService>(onMissingStub: OnMissingStub.throwException),
   MockSpec<DownloadService>(onMissingStub: OnMissingStub.throwException),
+  MockSpec<TextToSpeechService>(onMissingStub: OnMissingStub.throwException),
 ])
 MockNavigationService getAndRegisterNavigationService({
   String currentRoute = '',
@@ -293,6 +295,19 @@ MockDownloadService getAndRegisterDownloadService({
   return service;
 }
 
+MockTextToSpeechService getAndRegisterTextToSpeechService({
+  TextToSpeechResult speak = TextToSpeechResult.success,
+}) {
+  _removeRegistrationIfExists<TextToSpeechService>();
+  final service = MockTextToSpeechService();
+
+  when(service.speak(any)).thenAnswer((_) async => speak);
+  when(service.stop()).thenAnswer((_) async {});
+
+  locator.registerSingleton<TextToSpeechService>(service);
+  return service;
+}
+
 void registerServices() {
   getAndRegisterNavigationService();
   getAndRegisterDialogService();
@@ -303,6 +318,7 @@ void registerServices() {
   getAndRegisterMecabService();
   getAndRegisterDigitalInkService();
   getAndRegisterDownloadService();
+  getAndRegisterTextToSpeechService();
 }
 
 void unregisterServices() {
@@ -315,6 +331,7 @@ void unregisterServices() {
   locator.unregister<MecabService>();
   locator.unregister<DigitalInkService>();
   locator.unregister<DownloadService>();
+  locator.unregister<TextToSpeechService>();
 }
 
 void _removeRegistrationIfExists<T extends Object>() {

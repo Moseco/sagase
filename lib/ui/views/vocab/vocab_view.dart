@@ -61,6 +61,11 @@ class VocabView extends StackedView<VocabViewModel> {
       appBar: AppBar(
         actions: [
           IconButton(
+            onPressed: viewModel.speakPrimaryReading,
+            tooltip: 'Play pronunciation',
+            icon: const Icon(Icons.volume_up),
+          ),
+          IconButton(
             key: pitchAccentKey,
             onPressed: viewModel.primaryReading.pitchAccents != null
                 ? viewModel.toggleShowPitchAccent

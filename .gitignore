@@ -49,7 +49,7 @@ lib/app/app.locator.dart
 lib/app/app.router.dart
 lib/app/app.dialogs.dart
 lib/app/app.bottomsheets.dart
-test/helpers/mocks.mocks.dart
+*.mocks.dart
 *.g.dart
 
 # Local dictionary and mecab files
