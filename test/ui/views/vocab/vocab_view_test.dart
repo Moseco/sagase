@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
 import 'package:sagase/ui/views/vocab/vocab_view.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 
@@ -71,6 +72,52 @@ void main() {
       expect(find.text('秋には木の葉が落ちる。'), findsOne);
       expect(find.text('Leaves fall in the autumn.'), findsOne);
       expect(find.text('Applies to definition 1'), findsOne);
+    });
+
+    testWidgets('Play pronunciation of primary reading', (tester) async {
+      getAndRegisterDictionaryService(
+        getMyDictionaryListsContainingDictionaryItem: [],
+        getKanjiList: [
+          Kanji(
+            id: '秋'.kanjiCodePoint(),
+            kanji: '秋',
+            meaning: 'autumn',
+            radical: '秋',
+            components: null,
+            grade: null,
+            strokeCount: 21,
+            frequency: null,
+            jlpt: null,
+            strokes: null,
+            compounds: null,
+          ),
+        ],
+      );
+      getAndRegisterMecabService(
+        parseTextList: [
+          [
+            JapaneseTextToken(
+              original: '秋には木の葉が落ちる。',
+              base: '秋には木の葉が落ちる。',
+              baseReading: '秋には木の葉が落ちる。',
+              rubyTextPairs: [const RubyTextPair(writing: '秋には木の葉が落ちる。')],
+            ),
+          ],
+        ],
+        createRubyTextPairs: [
+          [const RubyTextPair(writing: '秋', reading: 'あき')],
+          [const RubyTextPair(writing: '秋', reading: 'あき')],
+        ],
+      );
+
+      final textToSpeechService = getAndRegisterTextToSpeechService();
+
+      await tester.pumpWidget(MaterialApp(home: VocabView(getVocabFall())));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Play pronunciation'));
+      await tester.pump();
+      verify(textToSpeechService.speak('あき')).called(1);
     });
 
     testWidgets('Vocab with only reading', (tester) async {

@@ -4,6 +4,7 @@ import 'package:sagase/services/firebase_service.dart';
 import 'package:sagase/services/dictionary_service.dart';
 import 'package:sagase/services/mecab_service.dart';
 import 'package:sagase/services/shared_preferences_service.dart';
+import 'package:sagase/services/text_to_speech_service.dart';
 import 'package:sagase/ui/bottom_sheets/add_to_my_list_bottom_sheet.dart';
 import 'package:sagase/ui/bottom_sheets/assign_lists_bottom_sheet.dart';
 import 'package:sagase/ui/bottom_sheets/assign_my_lists_bottom_sheet.dart';
@@ -108,6 +109,7 @@ import 'package:stacked_themes/stacked_themes.dart';
     LazySingleton(classType: DictionaryService),
     LazySingleton(classType: DigitalInkService),
     LazySingleton(classType: MecabService),
+    LazySingleton(classType: TextToSpeechService),
     LazySingleton(
       classType: ThemeService,
       resolveUsing: ThemeService.getInstance,
