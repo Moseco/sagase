@@ -276,7 +276,7 @@ class _GridItem extends ViewModelWidget<KanaViewModel> {
       onLongPressHint: 'Copy to clipboard',
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: () => viewModel.speakJapanese(kana),
+        onTap: () => viewModel.speakKana(kana),
         onLongPress: () => viewModel.copyKana(kana),
         child: content,
       ),

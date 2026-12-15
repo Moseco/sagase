@@ -19,13 +19,28 @@ void main() {
 
       await tester.tap(find.text('か'));
       await tester.pump();
-      verify(textToSpeechService.speak('か')).called(1);
+      verify(textToSpeechService.speak('カ')).called(1);
 
       await tester.tap(find.text('ア'));
       await tester.pump();
       await tester.tap(find.text('キ'));
       await tester.pump();
       verify(textToSpeechService.speak('キ')).called(1);
+    });
+
+    testWidgets('Tapping hiragana speaks katakana', (tester) async {
+      final textToSpeechService = getAndRegisterTextToSpeechService();
+
+      await tester.pumpWidget(const MaterialApp(home: KanaView()));
+
+      // As hiragana this would be read as the particle and pronounced "e"
+      await tester.scrollUntilVisible(find.text('へ'), 100);
+      await tester.ensureVisible(find.text('へ'));
+      await tester.pump();
+      await tester.tap(find.text('へ'));
+      await tester.pump();
+      verify(textToSpeechService.speak('ヘ')).called(1);
+      verifyNever(textToSpeechService.speak('へ'));
     });
 
     testWidgets('Long pressing kana copies it', (tester) async {
@@ -70,7 +85,7 @@ void main() {
 
       await tester.tap(find.text('あ'));
       await tester.pump();
-      verify(textToSpeechService.speak('あ')).called(1);
+      verify(textToSpeechService.speak('ア')).called(1);
       verify(dialogService.showCustomDialog(
         variant: anyNamed('variant'),
         title: 'Japanese voice not found',
