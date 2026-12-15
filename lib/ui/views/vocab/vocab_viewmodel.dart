@@ -15,13 +15,14 @@ import 'package:sagase/services/mecab_service.dart';
 import 'package:sagase/services/shared_preferences_service.dart';
 import 'package:sagase/utils/conjugation_utils.dart';
 import 'package:sagase/utils/constants.dart' show kanjiRegExp;
+import 'package:sagase/utils/text_to_speech_mixin.dart';
 import 'package:sagase/utils/vocab_utils.dart';
 import 'package:stacked/stacked.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 import 'vocab_view.dart';
 
-class VocabViewModel extends FutureViewModel {
+class VocabViewModel extends FutureViewModel with TextToSpeechMixin {
   final _dictionaryService = locator<DictionaryService>();
   final _navigationService = locator<NavigationService>();
   final _bottomSheetService = locator<BottomSheetService>();
@@ -48,6 +49,8 @@ class VocabViewModel extends FutureViewModel {
   StreamSubscription<void>? _myDictionaryListsWatcher;
 
   List<ConjugationResult>? conjugations;
+
+  void speakPrimaryReading() => speakJapanese(primaryReading.reading);
 
   bool get showPitchAccent => _sharedPreferencesService.getShowPitchAccent();
 
@@ -275,6 +278,7 @@ class VocabViewModel extends FutureViewModel {
   @override
   void dispose() {
     _myDictionaryListsWatcher?.cancel();
+    stopSpeaking();
     super.dispose();
   }
 }
