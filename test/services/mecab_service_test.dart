@@ -230,8 +230,7 @@ void main() {
     });
 
     group('groupTokens', () {
-      // Tokens as given by mecab with ipadic, shown as the text of each grouped
-      // token with the text of its trailing tokens after a +
+      // Tokens as given by mecab with ipadic
       List<String> groupTokens(List<String> tokens) => [
             for (final token
                 in service.groupTokens(tokens.map(TokenNode.new).toList()))

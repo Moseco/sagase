@@ -108,8 +108,6 @@ class MecabService {
     return groupTokens(_mecab.parse(text.romajiToFullWidth().toUpperCase()));
   }
 
-  // Creates the tokens shown to the user from the tokens given by mecab, which
-  // attaches endings such as た in 買った to the token before them
   List<JapaneseTextToken> groupTokens(List<TokenNode> tokens) {
     List<JapaneseTextToken> list = [];
     // Uses the part of speech from mecab because getPartOfSpeech also gives

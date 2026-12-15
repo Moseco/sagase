@@ -174,8 +174,7 @@ class DictionaryService {
     if (results.length <= 1) return results;
 
     // Text often uses search-only forms of common words, such as つき合う for
-    // 付き合う or 位 for くらい, so a search-only match is only dropped when it is
-    // not common and a regular match ranks higher
+    // 付き合う or 位 for くらい
     final searchOnlyIds = {
       for (final vocab in results)
         if (isKanaToken

@@ -654,7 +654,6 @@ void main() {
           ),
         );
 
-        // Being usually written with kana does not put the rare 野老 first
         expect(results.map((e) => e.id), [1343100, 2264910]);
 
         await service.close();
@@ -722,7 +721,6 @@ void main() {
           ),
         );
 
-        // The auxiliary is kept even though 対 ranks higher
         expect(results.map((e) => e.id), [2017560]);
 
         await service.close();
@@ -870,8 +868,6 @@ void main() {
           ),
         );
 
-        // Katakana タブン is not kept for hiragana たぶん even though it is only
-        // written with kana
         expect(results.map((e) => e.id), [1407980]);
 
         await service.close();
