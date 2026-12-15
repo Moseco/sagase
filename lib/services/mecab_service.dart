@@ -105,9 +105,16 @@ class MecabService {
       ];
     }
 
-    List<JapaneseTextToken> list = [];
+    return groupTokens(_mecab.parse(text.romajiToFullWidth().toUpperCase()));
+  }
 
-    final tokens = _mecab.parse(text.romajiToFullWidth().toUpperCase());
+  // Creates the tokens shown to the user from the tokens given by mecab, which
+  // attaches endings such as た in 買った to the token before them
+  List<JapaneseTextToken> groupTokens(List<TokenNode> tokens) {
+    List<JapaneseTextToken> list = [];
+    // Uses the part of speech from mecab because getPartOfSpeech also gives
+    // particle for the nominalizer の, which can have endings attached to it
+    bool lastIsParticle = false;
 
     for (int i = 0; i < tokens.length; i++) {
       // If contains no features skip to next iteration (only EOS?)
@@ -126,6 +133,7 @@ class MecabService {
           baseReading: tokens[i].surface,
           rubyTextPairs: [RubyTextPair(writing: tokens[i].surface)],
         ));
+        lastIsParticle = false;
         continue;
       }
 
@@ -156,7 +164,7 @@ class MecabService {
           list.last.trailing ??= [];
           list.last.trailing!.add(current);
           continue;
-        } else if (list.last.pos != PartOfSpeech.particle) {
+        } else if (!lastIsParticle) {
           if (tokens[i].features[1] == '接続助詞' && tokens[i].features[6] == 'て') {
             list.last.trailing ??= [];
             list.last.trailing!.add(current);
@@ -182,6 +190,7 @@ class MecabService {
       }
 
       list.add(current);
+      lastIsParticle = tokens[i].features[0] == '助詞';
     }
 
     return list;
@@ -231,9 +240,9 @@ class MecabService {
   }
 
   // Only parts of speech that narrow dictionary results are given. Function
-  // words such as adverbs and conjunctions are included because the
-  // dictionary lookup treats kana tokens of them differently from nouns, verbs
-  // and adjectives
+  // words such as adverbs, conjunctions and pronouns are included because the
+  // dictionary lookup treats kana tokens of them differently from other nouns,
+  // verbs and adjectives
   PartOfSpeech? getPartOfSpeech(List<String> features) {
     switch (features[0]) {
       case '助詞':
@@ -257,6 +266,14 @@ class MecabService {
     // as dependent nouns, but the dictionary has them as particles
     if (features[1] == '非自立' && (features[6] == 'の' || features[6] == 'ん')) {
       return PartOfSpeech.particle;
+    }
+    // Mecab gives そう (as in 降りそう and 降るそう) as a noun that is the stem of
+    // an auxiliary verb, but the dictionary has it as an auxiliary
+    if (features[2] == '助動詞語幹' && features[6] == 'そう') {
+      return PartOfSpeech.auxiliary;
+    }
+    if (features[1] == '代名詞') {
+      return PartOfSpeech.pronoun;
     }
     if (features[1] == '固有名詞' && features[2] == '人名') {
       return PartOfSpeech.nounProper;

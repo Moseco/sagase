@@ -174,8 +174,8 @@ class DictionaryService {
     if (results.length <= 1) return results;
 
     // Text often uses search-only forms of common words, such as つき合う for
-    // 付き合う, so a search-only match is only dropped when a regular match
-    // ranks higher
+    // 付き合う or 位 for くらい, so a search-only match is only dropped when it is
+    // not common and a regular match ranks higher
     final searchOnlyIds = {
       for (final vocab in results)
         if (isKanaToken
@@ -191,6 +191,7 @@ class DictionaryService {
       final list = [
         for (final vocab in results)
           if (!searchOnlyIds.contains(vocab.id) ||
+              vocab.common ||
               _getVocabScore(vocab) >= bestRegularScore)
             vocab,
       ];
@@ -235,9 +236,9 @@ class DictionaryService {
       if (list.isEmpty) list = results;
 
       // Function words written in kana are usually words written only in kana,
-      // such as 且つ for かつ. Nouns, verbs and adjectives written in kana are
-      // often common words usually written with kanji, such as 所 for ところ,
-      // so for them the frequency score decides
+      // such as 且つ for かつ. Other nouns, verbs and adjectives written in kana
+      // are often common words usually written with kanji, such as 所 for
+      // ところ, so for them the frequency score decides
       if (_kanaFunctionWordPos.contains(token.pos)) {
         final kanaList = [
           for (final vocab in list)
@@ -261,6 +262,7 @@ class DictionaryService {
     PartOfSpeech.interjection,
     PartOfSpeech.adjectivePn,
     PartOfSpeech.prefix,
+    PartOfSpeech.pronoun,
   };
 
   bool _matchesOnlySearchOnlyWriting(Vocab vocab, String text) {

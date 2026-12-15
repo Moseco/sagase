@@ -517,6 +517,78 @@ void main() {
         await service.close();
       });
 
+      test('Search-only writing of a common vocab that ranks lower is kept',
+          () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1155400),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(415116),
+            ),
+            const VocabsCompanion(
+              id: drift.Value(1154340),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(414806),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1155400),
+              writing: drift.Value('位'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1154340),
+              writing: drift.Value('位'),
+              info: drift.Value([WritingInfo.searchOnlyForm]),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1155400),
+              reading: drift.Value('くらい'),
+              readingRomaji: drift.Value('kurai'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1154340),
+              reading: drift.Value('くらい'),
+              readingRomaji: drift.Value('kurai'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1155400),
+              definition: drift.Value('throne; crown'),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1154340),
+              definition: drift.Value('approximately; about'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: '位',
+            base: '位',
+            baseReading: 'クライ',
+            rubyTextPairs: [const RubyTextPair(writing: '位', reading: 'くらい')],
+          ),
+        );
+
+        // どの位 uses the search-only form of くらい
+        expect(results.map((e) => e.id), [1155400, 1154340]);
+
+        await service.close();
+      });
+
       test('Kana token of a noun ranks vocab by frequency', () async {
         final database = AppDatabase();
         final service = DictionaryService(database: database);
@@ -652,6 +724,86 @@ void main() {
 
         // The auxiliary is kept even though 対 ranks higher
         expect(results.map((e) => e.id), [2017560]);
+
+        await service.close();
+      });
+
+      test('Kana token of a pronoun prefers vocab written with kana', () async {
+        final database = AppDatabase();
+        final service = DictionaryService(database: database);
+        await database.batch((batch) {
+          batch.insertAll(database.vocabs, [
+            const VocabsCompanion(
+              id: drift.Value(1000580),
+              pos: drift.Value([PartOfSpeech.pronoun]),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(415220),
+            ),
+            const VocabsCompanion(
+              id: drift.Value(1196670),
+              pos: drift.Value([PartOfSpeech.pronoun]),
+              common: drift.Value(true),
+              frequencyScore: drift.Value(411279),
+            ),
+          ]);
+          batch.insertAll(database.vocabWritings, [
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1000580),
+              writing: drift.Value('彼'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabWritingsCompanion(
+              vocabId: drift.Value(1196670),
+              writing: drift.Value('我'),
+              primaryPair: drift.Value(true),
+            ),
+          ]);
+          batch.insertAll(database.vocabReadings, [
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1000580),
+              reading: drift.Value('あれ'),
+              readingRomaji: drift.Value('are'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1196670),
+              reading: drift.Value('われ'),
+              readingRomaji: drift.Value('ware'),
+              primaryPair: drift.Value(true),
+            ),
+            const VocabReadingsCompanion(
+              vocabId: drift.Value(1196670),
+              reading: drift.Value('あれ'),
+              readingRomaji: drift.Value('are'),
+            ),
+          ]);
+          batch.insertAll(database.vocabDefinitions, [
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1000580),
+              definition: drift.Value('that; that thing'),
+              miscInfo: drift.Value([MiscellaneousInfo.usuallyKanaAlone]),
+              waseieigo: drift.Value(false),
+            ),
+            const VocabDefinitionsCompanion(
+              vocabId: drift.Value(1196670),
+              definition: drift.Value('I; me'),
+              waseieigo: drift.Value(false),
+            ),
+          ]);
+        });
+
+        final results = await service.getVocabByJapaneseTextToken(
+          JapaneseTextToken(
+            original: 'あれ',
+            base: 'あれ',
+            baseReading: 'アレ',
+            rubyTextPairs: [const RubyTextPair(writing: 'あれ')],
+            pos: PartOfSpeech.pronoun,
+          ),
+        );
+
+        // 我 is also a pronoun but あれ is only one of its old readings
+        expect(results.map((e) => e.id), [1000580]);
 
         await service.close();
       });

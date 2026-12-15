@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mecab_dart/mecab_dart.dart';
 import 'package:sagase/services/mecab_service.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 
@@ -228,6 +229,59 @@ void main() {
       expect(pairs[0].reading, 'まわり');
     });
 
+    group('groupTokens', () {
+      // Tokens as given by mecab with ipadic, shown as the text of each grouped
+      // token with the text of its trailing tokens after a +
+      List<String> groupTokens(List<String> tokens) => [
+            for (final token
+                in service.groupTokens(tokens.map(TokenNode.new).toList()))
+              [
+                token.original,
+                ...?token.trailing?.map((trailing) => trailing.original),
+              ].join('+'),
+          ];
+
+      test('Endings are attached to the nominalizer の', () {
+        expect(
+          groupTokens([
+            '赤い\t形容詞,自立,*,*,形容詞・アウオ段,基本形,赤い,アカイ,アカイ',
+            'の\t名詞,非自立,一般,*,*,*,の,ノ,ノ',
+            'な\t助動詞,*,*,*,特殊・ダ,体言接続,だ,ナ,ナ',
+            'ん\t名詞,非自立,一般,*,*,*,ん,ン,ン',
+            'です\t助動詞,*,*,*,特殊・デス,基本形,です,デス,デス',
+            '。\t記号,句点,*,*,*,*,。,。,。',
+            'EOS',
+          ]),
+          ['赤い', 'の+な+ん', 'です', '。'],
+        );
+      });
+
+      test('Endings are not attached to particles', () {
+        expect(
+          groupTokens([
+            'これ\t名詞,代名詞,一般,*,*,*,これ,コレ,コレ',
+            'だけ\t助詞,副助詞,*,*,*,*,だけ,ダケ,ダケ',
+            'な\t助動詞,*,*,*,特殊・ダ,体言接続,だ,ナ,ナ',
+            'ん\t名詞,非自立,一般,*,*,*,ん,ン,ン',
+            'です\t助動詞,*,*,*,特殊・デス,基本形,です,デス,デス',
+            'EOS',
+          ]),
+          ['これ', 'だけ', 'な+ん', 'です'],
+        );
+      });
+
+      test('Endings are attached to conjugated words', () {
+        expect(
+          groupTokens([
+            '買っ\t動詞,自立,*,*,五段・ワ行促音便,連用タ接続,買う,カッ,カッ',
+            'た\t助動詞,*,*,*,特殊・タ,基本形,た,タ,タ',
+            'EOS',
+          ]),
+          ['買っ+た'],
+        );
+      });
+    });
+
     group('getBaseReading', () {
       // Surface and features as given by mecab with ipadic
       String getBaseReading(String surface, String features) =>
@@ -339,8 +393,22 @@ void main() {
         getPartOfSpeech('名詞,固有名詞,人名,姓,*,*,田中,タナカ,タナカ'),
         PartOfSpeech.nounProper,
       );
-      // Nouns and adjectives have none so their kana tokens are ranked by
+      expect(
+        getPartOfSpeech('名詞,代名詞,一般,*,*,*,ここ,ココ,ココ'),
+        PartOfSpeech.pronoun,
+      );
+      // そう in 降りそう and 降るそう
+      expect(
+        getPartOfSpeech('名詞,接尾,助動詞語幹,*,*,*,そう,ソウ,ソー'),
+        PartOfSpeech.auxiliary,
+      );
+      expect(
+        getPartOfSpeech('名詞,特殊,助動詞語幹,*,*,*,そう,ソウ,ソー'),
+        PartOfSpeech.auxiliary,
+      );
+      // Other nouns and adjectives have none so their kana tokens are ranked by
       // frequency
+      expect(getPartOfSpeech('名詞,非自立,助動詞語幹,*,*,*,よう,ヨウ,ヨー'), isNull);
       expect(getPartOfSpeech('名詞,非自立,一般,*,*,*,ところ,トコロ,トコロ'), isNull);
       expect(
         getPartOfSpeech('形容詞,自立,*,*,形容詞・イ段,基本形,優しい,ヤサシイ,ヤサシイ'),
