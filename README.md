@@ -117,4 +117,6 @@ Thanks to the [creator of MeCab](https://taku910.github.io/mecab) for the Japane
 
 Thanks to [mifunetoshiro on Github](https://github.com/mifunetoshiro/kanjium) for providing the pitch accent data.
 
+Thanks to [Jiten](https://jiten.moe) for the frequency data, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+
 Thanks to the [contributors on Github](https://github.com/donkuri/Kaishi) for creating the Kaishi 1.5k vocab list.
