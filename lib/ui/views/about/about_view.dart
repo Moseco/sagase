@@ -121,6 +121,33 @@ class AboutView extends StackedView<AboutViewModel> {
                     const TextSpan(
                       text: ' on GitHub manages the pitch accent data.\n\n',
                     ),
+                    // Jiten
+                    TextSpan(
+                      text: 'Jiten',
+                      style: const TextStyle(
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => viewModel.openUrl(r'https://jiten.moe'),
+                    ),
+                    const TextSpan(
+                      text:
+                          ' manages the vocab frequency data, licensed under ',
+                    ),
+                    TextSpan(
+                      text: 'CC BY-SA 4.0',
+                      style: const TextStyle(
+                        color: Colors.blue,
+                        decoration: TextDecoration.underline,
+                      ),
+                      recognizer: TapGestureRecognizer()
+                        ..onTap = () => viewModel.openUrl(
+                            r'https://creativecommons.org/licenses/by-sa/4.0/'),
+                    ),
+                    const TextSpan(
+                      text: '.\n\n',
+                    ),
                     // Kaishi 1.5k
                     TextSpan(
                       text: 'Kaishi 1.5k',

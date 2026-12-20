@@ -105,9 +105,14 @@ class MecabService {
       ];
     }
 
-    List<JapaneseTextToken> list = [];
+    return groupTokens(_mecab.parse(text.romajiToFullWidth().toUpperCase()));
+  }
 
-    final tokens = _mecab.parse(text.romajiToFullWidth().toUpperCase());
+  List<JapaneseTextToken> groupTokens(List<TokenNode> tokens) {
+    List<JapaneseTextToken> list = [];
+    // Uses the part of speech from mecab because getPartOfSpeech also gives
+    // particle for the nominalizer の, which can have endings attached to it
+    bool lastIsParticle = false;
 
     for (int i = 0; i < tokens.length; i++) {
       // If contains no features skip to next iteration (only EOS?)
@@ -126,47 +131,23 @@ class MecabService {
           baseReading: tokens[i].surface,
           rubyTextPairs: [RubyTextPair(writing: tokens[i].surface)],
         ));
+        lastIsParticle = false;
         continue;
       }
 
-      // Get part of speech that helps certain searches
-      PartOfSpeech? pos;
-      if (tokens[i].features[0] == '助詞') {
-        pos = PartOfSpeech.particle;
-      } else if (tokens[i].features[0] == '動詞') {
-        pos = _identifyVerb(tokens[i].features);
-      } else if (tokens[i].features[1] == '固有名詞' &&
-          tokens[i].features[2] == '人名') {
-        pos = PartOfSpeech.nounProper;
-      }
+      final pos = getPartOfSpeech(tokens[i].features);
 
-      // Handle corner cases where the base or base reading form is different than the real form
+      // Handle corner cases where the base form is different than the real form
       String base = tokens[i].features[6];
       if (tokens[i].surface == 'なら' && tokens[i].features[6] == 'だ') {
         base = 'なら';
-      }
-      String baseReading = tokens[i].features[7];
-      if (baseReading.endsWith('ッ') &&
-          tokens[i].features[5] == '連用タ接続' &&
-          tokens.length > i + 1 &&
-          tokens[i + 1].features.length == 9) {
-        switch (tokens[i + 1].features[6]) {
-          case 'て':
-            baseReading =
-                '${baseReading.substring(0, baseReading.length - 1)}ク';
-            break;
-          case 'で':
-            baseReading =
-                '${baseReading.substring(0, baseReading.length - 1)}グ';
-            break;
-        }
       }
 
       // Created token to add to list or trailing of previous token
       final current = JapaneseTextToken(
         original: tokens[i].surface,
         base: base,
-        baseReading: baseReading,
+        baseReading: getBaseReading(tokens[i].surface, tokens[i].features),
         rubyTextPairs: createRubyTextPairs(
           tokens[i].surface,
           tokens[i].features[7],
@@ -181,7 +162,7 @@ class MecabService {
           list.last.trailing ??= [];
           list.last.trailing!.add(current);
           continue;
-        } else if (list.last.pos != PartOfSpeech.particle) {
+        } else if (!lastIsParticle) {
           if (tokens[i].features[1] == '接続助詞' && tokens[i].features[6] == 'て') {
             list.last.trailing ??= [];
             list.last.trailing!.add(current);
@@ -207,9 +188,95 @@ class MecabService {
       }
 
       list.add(current);
+      lastIsParticle = tokens[i].features[0] == '助詞';
     }
 
     return list;
+  }
+
+  // Mecab gives the reading of the token as it appears in the text, which for
+  // conjugated words is not the reading of the base form. For example, 入り is
+  // read as ハイリ while its base form 入る is read as ハイル
+  String getBaseReading(String surface, List<String> features) {
+    final base = features[6];
+    final reading = features[7];
+    if (surface == base) return reading;
+
+    // The kanji of 来る is read differently depending on the conjugation
+    if (features[4] == 'カ変・来ル') {
+      final kanjiIndex = surface.lastIndexOf('来');
+      if (kanjiIndex == -1 || !base.endsWith('来る')) return reading;
+      final endingReading =
+          _kanaKit.toKatakana(surface.substring(kanjiIndex + 1));
+      if (reading.length <= endingReading.length ||
+          !reading.endsWith(endingReading)) {
+        return reading;
+      }
+      return '${reading.substring(0, reading.length - endingReading.length - 1)}クル';
+    }
+
+    int stemLength = 0;
+    while (stemLength < surface.length &&
+        stemLength < base.length &&
+        surface[stemLength] == base[stemLength]) {
+      stemLength++;
+    }
+    final surfaceEnding = surface.substring(stemLength);
+    final baseEnding = base.substring(stemLength);
+    if (stemLength == 0 ||
+        baseEnding.isEmpty ||
+        !_kanaKit.isKana(baseEnding) ||
+        (surfaceEnding.isNotEmpty && !_kanaKit.isKana(surfaceEnding))) {
+      return reading;
+    }
+
+    final surfaceEndingReading = _kanaKit.toKatakana(surfaceEnding);
+    if (!reading.endsWith(surfaceEndingReading)) return reading;
+
+    return reading.substring(0, reading.length - surfaceEndingReading.length) +
+        _kanaKit.toKatakana(baseEnding);
+  }
+
+  // Only parts of speech that narrow dictionary results are given. Function
+  // words such as adverbs, conjunctions and pronouns are included because the
+  // dictionary lookup treats kana tokens of them differently from other nouns,
+  // verbs and adjectives
+  PartOfSpeech? getPartOfSpeech(List<String> features) {
+    switch (features[0]) {
+      case '助詞':
+        return PartOfSpeech.particle;
+      case '助動詞':
+        return PartOfSpeech.auxiliary;
+      case '動詞':
+        return _identifyVerb(features);
+      case '副詞':
+        return PartOfSpeech.adverb;
+      case '接続詞':
+        return PartOfSpeech.conjunction;
+      case '感動詞':
+        return PartOfSpeech.interjection;
+      case '連体詞':
+        return PartOfSpeech.adjectivePn;
+      case '接頭詞':
+        return PartOfSpeech.prefix;
+    }
+    // Mecab gives the nominalizer の (as in 行くのが好き) and its contraction ん
+    // as dependent nouns, but the dictionary has them as particles
+    if (features[1] == '非自立' && (features[6] == 'の' || features[6] == 'ん')) {
+      return PartOfSpeech.particle;
+    }
+    // Mecab gives そう (as in 降りそう and 降るそう) as a noun that is the stem of
+    // an auxiliary verb, but the dictionary has it as an auxiliary
+    if (features[2] == '助動詞語幹' && features[6] == 'そう') {
+      return PartOfSpeech.auxiliary;
+    }
+    if (features[1] == '代名詞') {
+      return PartOfSpeech.pronoun;
+    }
+    if (features[1] == '固有名詞' && features[2] == '人名') {
+      return PartOfSpeech.nounProper;
+    }
+    return null;
   }
 
   PartOfSpeech? _identifyVerb(List<String> features) {
