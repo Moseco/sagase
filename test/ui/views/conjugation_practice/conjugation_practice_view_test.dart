@@ -6,6 +6,7 @@ import 'package:sagase/datamodels/conjugation_practice.dart';
 import 'package:sagase/ui/views/conjugation_practice/conjugation_practice_view.dart';
 import 'package:sagase/ui/widgets/furigana_text.dart';
 import 'package:sagase/ui/widgets/typing_answer_bar.dart';
+import 'package:sagase/utils/constants.dart' as constants;
 import 'package:stacked_services/stacked_services.dart';
 
 import '../../../helpers/mocks.dart';
@@ -405,6 +406,225 @@ void main() {
       expect(find.text('2 left'), findsOne);
       expect(find.text('Past'), findsOne);
       expect(find.text('abc'), findsNothing);
+    });
+
+    group('Rapid mode', () {
+      const delay = Duration(milliseconds: constants.defaultRapidModeDelay);
+
+      Future<void> pumpView(
+        WidgetTester tester, {
+        required Set<ConjugationPracticeForm> forms,
+        bool rapidModeEnabled = true,
+        int rapidModeDelay = constants.defaultRapidModeDelay,
+      }) async {
+        getAndRegisterSharedPreferencesService(
+          getConjugationPracticeWordTypes: {
+            ConjugationPracticeWordType.godanNu,
+          },
+          getConjugationPracticeForms: forms,
+          getRapidModeEnabled: rapidModeEnabled,
+          getRapidModeDelay: rapidModeDelay,
+        );
+        await tester.pumpWidget(
+          const MaterialApp(home: ConjugationPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('Correct answer is submitted and moves on', (tester) async {
+        await pumpView(tester, forms: {
+          ConjugationPracticeForm.past,
+          ConjugationPracticeForm.negative,
+        });
+
+        final form = currentFormTitle(tester);
+        final romaji = form == 'Past' ? 'shinda' : 'shinanai';
+        await tester.enterText(
+          find.byType(TextField),
+          romaji.substring(0, romaji.length - 1),
+        );
+        await tester.pump();
+        expect(isAnswerVisible(tester), false);
+
+        await tester.enterText(find.byType(TextField), romaji);
+        await tester.pump();
+        expect(isAnswerVisible(tester), true);
+        expect(furiganaColor(tester, answerFurigana(form)), Colors.green);
+        expect(find.text('0 completed'), findsOne);
+
+        await tester.pump(delay);
+        await tester.pump();
+        expect(isAnswerVisible(tester), false);
+        expect(currentFormTitle(tester), isNot(form));
+        expect(textField(tester).controller!.text, '');
+        expect(find.text('1 completed'), findsOne);
+        expect(find.text('1 left'), findsOne);
+      });
+
+      testWidgets('No delay moves on without showing the answer',
+          (tester) async {
+        await pumpView(
+          tester,
+          forms: {
+            ConjugationPracticeForm.past,
+            ConjugationPracticeForm.negative,
+          },
+          rapidModeDelay: 0,
+        );
+
+        final form = currentFormTitle(tester);
+        await tester.enterText(
+          find.byType(TextField),
+          form == 'Past' ? 'shinda' : 'shinanai',
+        );
+        await tester.pump();
+        expect(isAnswerVisible(tester), false);
+        expect(currentFormTitle(tester), isNot(form));
+        expect(textField(tester).controller!.text, '');
+        expect(find.text('1 completed'), findsOne);
+        expect(find.text('1 left'), findsOne);
+      });
+
+      testWidgets('No delay shows the answer when rapid mode is disabled',
+          (tester) async {
+        await pumpView(
+          tester,
+          forms: {
+            ConjugationPracticeForm.past,
+            ConjugationPracticeForm.negative,
+          },
+          rapidModeEnabled: false,
+          rapidModeDelay: 0,
+        );
+
+        await tester.enterText(
+          find.byType(TextField),
+          currentFormTitle(tester) == 'Past' ? 'shinda' : 'shinanai',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(isAnswerVisible(tester), true);
+        expect(find.text('0 completed'), findsOne);
+
+        await tester.tap(find.byIcon(Icons.flash_off));
+        await tester.pumpAndSettle();
+        expect(isAnswerVisible(tester), false);
+        expect(find.text('1 completed'), findsOne);
+      });
+
+      testWidgets('Trailing n is converted', (tester) async {
+        await pumpView(tester, forms: {ConjugationPracticeForm.politeNegative});
+
+        await tester.enterText(find.byType(TextField), 'shinimasen');
+        await tester.pump();
+        expect(textField(tester).controller!.text, 'しにません');
+        expect(furiganaColor(tester, '死[し]にません'), Colors.green);
+
+        await tester.pump(delay);
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+      });
+
+      testWidgets('Disabled', (tester) async {
+        await pumpView(
+          tester,
+          forms: {ConjugationPracticeForm.past},
+          rapidModeEnabled: false,
+        );
+
+        await tester.enterText(find.byType(TextField), 'shinda');
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(isAnswerVisible(tester), false);
+
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(isAnswerVisible(tester), true);
+        expect(find.text('0 completed'), findsOne);
+      });
+
+      testWidgets('Toggle button', (tester) async {
+        final sharedPreferencesService = getAndRegisterSharedPreferencesService(
+          getConjugationPracticeWordTypes: {
+            ConjugationPracticeWordType.godanNu,
+          },
+          getConjugationPracticeForms: {ConjugationPracticeForm.past},
+        );
+        await tester.pumpWidget(
+          const MaterialApp(home: ConjugationPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'shinda');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(isAnswerVisible(tester), true);
+        expect(find.text('0 completed'), findsOne);
+
+        await tester.tap(find.byIcon(Icons.flash_off));
+        await tester.pump();
+        expect(find.byIcon(Icons.flash_on), findsOne);
+        verify(sharedPreferencesService.setRapidModeEnabled(true)).called(1);
+        await tester.pump(delay);
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+
+        await tester.pumpAndSettle();
+        await tester.tap(find.byIcon(Icons.flash_on));
+        await tester.pump();
+        expect(find.byIcon(Icons.flash_off), findsOne);
+        verify(sharedPreferencesService.setRapidModeEnabled(false)).called(1);
+      });
+
+      testWidgets('Long press toggle button to edit delay', (tester) async {
+        final sharedPreferencesService = getAndRegisterSharedPreferencesService(
+          getConjugationPracticeWordTypes: {
+            ConjugationPracticeWordType.godanNu,
+          },
+          getConjugationPracticeForms: {
+            ConjugationPracticeForm.past,
+            ConjugationPracticeForm.negative,
+          },
+        );
+        final dialogService = getAndRegisterDialogService();
+        when(dialogService.showCustomDialog(
+          variant: DialogType.rapidModeDelay,
+          barrierDismissible: true,
+        )).thenAnswer((_) async {
+          when(sharedPreferencesService.getRapidModeDelay()).thenReturn(1000);
+          return null;
+        });
+        await tester.pumpWidget(
+          const MaterialApp(home: ConjugationPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.longPress(find.byIcon(Icons.flash_off));
+        await tester.pumpAndSettle();
+        verify(dialogService.showCustomDialog(
+          variant: DialogType.rapidModeDelay,
+          barrierDismissible: true,
+        )).called(1);
+        expect(find.byIcon(Icons.flash_off), findsOne);
+        verifyNever(
+          sharedPreferencesService.setRapidModeEnabled(any),
+        );
+
+        await tester.tap(find.byIcon(Icons.flash_off));
+        await tester.pumpAndSettle();
+        await tester.enterText(
+          find.byType(TextField),
+          currentFormTitle(tester) == 'Past' ? 'shinda' : 'shinanai',
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 999));
+        expect(find.text('0 completed'), findsOne);
+        await tester.pump(const Duration(milliseconds: 1));
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+      });
     });
   });
 }

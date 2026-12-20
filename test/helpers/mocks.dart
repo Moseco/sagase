@@ -193,6 +193,8 @@ MockSharedPreferencesService getAndRegisterSharedPreferencesService({
       constants.defaultConjugationPracticeWordTypes,
   Set<ConjugationPracticeForm> getConjugationPracticeForms =
       constants.defaultConjugationPracticeForms,
+  bool getRapidModeEnabled = constants.defaultRapidModeEnabled,
+  int getRapidModeDelay = constants.defaultRapidModeDelay,
   bool getShowKanaPractice = constants.defaultShowKanaPractice,
   bool getShowConjugationPractice = constants.defaultShowConjugationPractice,
 }) {
@@ -234,6 +236,10 @@ MockSharedPreferencesService getAndRegisterSharedPreferencesService({
   when(service.getConjugationPracticeForms())
       .thenReturn(getConjugationPracticeForms);
   when(service.setConjugationPracticeForms(any)).thenAnswer((_) async {});
+  when(service.getRapidModeEnabled()).thenReturn(getRapidModeEnabled);
+  when(service.setRapidModeEnabled(any)).thenAnswer((_) async {});
+  when(service.getRapidModeDelay()).thenReturn(getRapidModeDelay);
+  when(service.setRapidModeDelay(any)).thenAnswer((_) async {});
   when(service.getShowKanaPractice()).thenReturn(getShowKanaPractice);
   when(service.setShowKanaPractice(any)).thenAnswer((_) async {});
   when(service.getShowConjugationPractice())

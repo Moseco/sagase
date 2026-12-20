@@ -16,7 +16,10 @@ import 'package:stacked_services/stacked_services.dart';
 /// answer does the same if [showAnswerWhenCorrect] is true. An empty typed
 /// answer sets [skipPending] and submitting an empty answer again skips the
 /// item, which shows the correct answer and counts as a wrong answer. Typing
-/// anything in between should call [cancelSkip].
+/// anything in between should call [cancelSkip]. If [rapidModeEnabled] is true,
+/// the view should submit a typed answer as soon as [isCurrentAnswerCorrect]
+/// returns true for it. A correct answer is then shown for [rapidModeDelay]
+/// before the view should move on, or not shown at all if there is no delay.
 abstract class PracticeViewModel<T> extends BaseViewModel {
   final navigationService = locator<NavigationService>();
   final dialogService = locator<DialogService>();
@@ -40,7 +43,15 @@ abstract class PracticeViewModel<T> extends BaseViewModel {
   final ListQueue<T> _undoList = ListQueue<T>();
   bool get canUndo => _undoList.isNotEmpty;
 
-  PracticeViewModel({int? randomSeed}) : random = Random(randomSeed);
+  late bool _rapidModeEnabled;
+  bool get rapidModeEnabled => _rapidModeEnabled;
+
+  Duration get rapidModeDelay =>
+      Duration(milliseconds: sharedPreferencesService.getRapidModeDelay());
+
+  PracticeViewModel({int? randomSeed}) : random = Random(randomSeed) {
+    _rapidModeEnabled = sharedPreferencesService.getRapidModeEnabled();
+  }
 
   /// Creates the items for a new session.
   List<T> createItems();
@@ -51,7 +62,8 @@ abstract class PracticeViewModel<T> extends BaseViewModel {
   /// Description shown in the dialog when all items are completed.
   String get finishedDescription;
 
-  /// Whether a correct typed answer shows the answer before moving on.
+  /// Whether a correct typed answer shows the answer before moving on. Only
+  /// used outside of rapid mode, where [rapidModeDelay] decides it instead.
   bool get showAnswerWhenCorrect => false;
 
   void startSession() {
@@ -71,6 +83,9 @@ abstract class PracticeViewModel<T> extends BaseViewModel {
     _skipPending = false;
     _undoList.clear();
   }
+
+  bool isCurrentAnswerCorrect(String answer) =>
+      activeItems.isNotEmpty && isCorrectAnswer(activeItems[0], answer);
 
   Future<void> submitAnswer(String answer) async {
     if (activeItems.isEmpty) return;
@@ -95,12 +110,29 @@ abstract class PracticeViewModel<T> extends BaseViewModel {
     }
 
     _skipPending = false;
-    _answerCorrect = isCorrectAnswer(activeItems[0], answer);
-    if (_answerCorrect && !showAnswerWhenCorrect) {
+    _answerCorrect = isCurrentAnswerCorrect(answer);
+    final showCorrectAnswer = rapidModeEnabled
+        ? rapidModeDelay > Duration.zero
+        : showAnswerWhenCorrect;
+    if (_answerCorrect && !showCorrectAnswer) {
       return answerItem(true);
     }
 
     _showingAnswer = true;
+    notifyListeners();
+  }
+
+  void toggleRapidMode() {
+    _rapidModeEnabled = !_rapidModeEnabled;
+    sharedPreferencesService.setRapidModeEnabled(_rapidModeEnabled);
+    notifyListeners();
+  }
+
+  Future<void> editRapidModeDelay() async {
+    await dialogService.showCustomDialog(
+      variant: DialogType.rapidModeDelay,
+      barrierDismissible: true,
+    );
     notifyListeners();
   }
 

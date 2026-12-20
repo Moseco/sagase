@@ -5,6 +5,8 @@ import 'package:mockito/mockito.dart';
 import 'package:sagase/app/app.dialogs.dart';
 import 'package:sagase/datamodels/kana.dart';
 import 'package:sagase/ui/views/kana_practice/kana_practice_view.dart';
+import 'package:sagase/ui/widgets/typing_answer_bar.dart';
+import 'package:sagase/utils/constants.dart' as constants;
 import 'package:stacked_services/stacked_services.dart';
 
 import '../../../helpers/mocks.dart';
@@ -478,7 +480,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.arrow_forward), findsOne);
 
-      // Changing to the correct answer or adding text should be ignored
       await tester.enterText(find.byType(TextField), kana.romaji);
       await tester.pumpAndSettle();
       expect(fieldText(), 'ka');
@@ -522,7 +523,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.arrow_forward), findsOne);
 
-      // Deleting a character clears the input and stays on the flashcard
       await tester.enterText(find.byType(TextField), 'k');
       await tester.pumpAndSettle();
 
@@ -536,13 +536,365 @@ void main() {
       expect(find.text('0 completed'), findsOne);
       expect(find.text('5 cards left'), findsOne);
 
-      // The same flashcard can be answered again
       await tester.enterText(find.byType(TextField), kana.romaji);
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
 
       expect(find.text('1 completed'), findsOne);
       expect(find.text('4 cards left'), findsOne);
+    });
+
+    group('Rapid mode', () {
+      const delay = Duration(milliseconds: constants.defaultRapidModeDelay);
+      const tick = Duration(milliseconds: 1);
+
+      void registerPreferences({
+        bool rapidModeEnabled = true,
+        int rapidModeDelay = constants.defaultRapidModeDelay,
+      }) {
+        getAndRegisterSharedPreferencesService(
+          getKanaPracticeTypes: {KanaType.semiVoiced},
+          getKanaPracticeTypingEnabled: true,
+          getRapidModeEnabled: rapidModeEnabled,
+          getRapidModeDelay: rapidModeDelay,
+        );
+      }
+
+      String fieldText(WidgetTester tester) =>
+          tester.widget<TextField>(find.byType(TextField)).controller!.text;
+
+      testWidgets('Correct answer is submitted and moves on', (tester) async {
+        registerPreferences();
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        final kana = currentKana(tester);
+        await tester.enterText(find.byType(TextField), 'p');
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(find.byIcon(Icons.check), findsOne);
+        expect(fieldText(tester), 'p');
+
+        await tester.enterText(find.byType(TextField), kana.romaji);
+        await tester.pump();
+        expect(find.byIcon(Icons.arrow_forward), findsOne);
+        expect(currentKana(tester), kana);
+        expect(find.text('0 completed'), findsOne);
+        final answer = find.ancestor(
+          of: find.text(kana.romaji),
+          matching: find.byType(Visibility),
+        );
+        expect(tester.widget<Visibility>(answer).visible, true);
+        expect(
+          tester
+              .widget<Text>(find.descendant(
+                of: answer,
+                matching: find.byType(Text),
+              ))
+              .style
+              ?.color,
+          Colors.green,
+        );
+
+        await tester.pump(delay - tick);
+        expect(find.text('0 completed'), findsOne);
+
+        await tester.pump(tick);
+        await tester.pump();
+        expect(currentKana(tester), isNot(kana));
+        expect(fieldText(tester), '');
+        expect(find.byIcon(Icons.check), findsOne);
+        expect(find.text('1 completed'), findsOne);
+        expect(find.text('4 cards left'), findsOne);
+      });
+
+      testWidgets('Custom delay', (tester) async {
+        registerPreferences(rapidModeDelay: 1000);
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byType(TextField),
+          currentKana(tester).romaji,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 999));
+        expect(find.byIcon(Icons.arrow_forward), findsOne);
+        expect(find.text('0 completed'), findsOne);
+
+        await tester.pump(tick);
+        await tester.pump();
+        expect(find.byIcon(Icons.check), findsOne);
+        expect(find.text('1 completed'), findsOne);
+      });
+
+      testWidgets('No delay moves on without showing the answer',
+          (tester) async {
+        registerPreferences(rapidModeDelay: 0);
+        final dialogService = getAndRegisterDialogService();
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(find.byType(TextField), 'ka');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.arrow_forward), findsOne);
+        expect(fieldText(tester), 'ka');
+        await tester.enterText(find.byType(TextField), 'k');
+        await tester.pump();
+
+        for (int i = 0; i < 5; i++) {
+          expect(find.text('$i completed'), findsOne);
+          await tester.enterText(
+            find.byType(TextField),
+            currentKana(tester).romaji,
+          );
+          await tester.pump();
+          expect(find.byIcon(Icons.arrow_forward), findsNothing);
+          expect(fieldText(tester), '');
+        }
+
+        await tester.pumpAndSettle();
+        verify(dialogService.showCustomDialog(
+          variant: DialogType.confirmation,
+          title: 'Finished!',
+          description: anyNamed('description'),
+          mainButtonTitle: anyNamed('mainButtonTitle'),
+          secondaryButtonTitle: anyNamed('secondaryButtonTitle'),
+          barrierDismissible: anyNamed('barrierDismissible'),
+        )).called(1);
+      });
+
+      testWidgets('Wrong answer waits for the user', (tester) async {
+        registerPreferences();
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        final kana = currentKana(tester);
+        await tester.enterText(find.byType(TextField), 'ka');
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(find.byIcon(Icons.arrow_forward), findsOne);
+        expect(fieldText(tester), 'ka');
+        expect(currentKana(tester), kana);
+
+        await tester.enterText(find.byType(TextField), 'k');
+        await tester.pump();
+        expect(fieldText(tester), '');
+        await tester.enterText(find.byType(TextField), kana.romaji);
+        await tester.pump();
+        await tester.pump(delay);
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+      });
+
+      testWidgets('Submitting moves on without waiting', (tester) async {
+        registerPreferences();
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byType(TextField),
+          currentKana(tester).romaji,
+        );
+        await tester.pump();
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+
+        // The next flashcard is not affected by the canceled timer
+        await tester.pump(delay * 2);
+        expect(find.text('1 completed'), findsOne);
+        expect(find.text(TypingAnswerBar.skipHintText), findsNothing);
+      });
+
+      testWidgets('Open dialog pauses moving on', (tester) async {
+        registerPreferences();
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byType(TextField),
+          currentKana(tester).romaji,
+        );
+        await tester.pump();
+        final context = tester.element(find.byType(KanaPracticeView));
+        showDialog(context: context, builder: (_) => const Text('Dialog'));
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(find.text('Dialog'), findsOne);
+        expect(find.text('0 completed'), findsOne);
+
+        Navigator.of(context).pop();
+        await tester.pump();
+        await tester.pump(delay);
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+      });
+
+      testWidgets('Leaving does not finish the session', (tester) async {
+        registerPreferences();
+        final dialogService = getAndRegisterDialogService();
+        await tester.pumpWidget(const MaterialApp(home: Text('Home')));
+        final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+        navigator.push(MaterialPageRoute(
+          builder: (_) => const KanaPracticeView(randomSeed: 123),
+        ));
+        await tester.pumpAndSettle();
+
+        for (int i = 0; i < 5; i++) {
+          if (i != 0) {
+            await tester.pump(delay);
+            await tester.pump();
+          }
+          expect(find.text('$i completed'), findsOne);
+          await tester.enterText(
+            find.byType(TextField),
+            currentKana(tester).romaji,
+          );
+          await tester.pump();
+        }
+
+        // Leave right before the last flashcard would be completed so that the
+        // timer ends during the transition
+        await tester.pump(delay - tick);
+        navigator.pop();
+        await tester.pump();
+        await tester.pump(tick * 2);
+        expect(find.byType(KanaPracticeView), findsOne);
+        await tester.pumpAndSettle();
+        expect(find.text('Home'), findsOne);
+        verifyNever(dialogService.showCustomDialog(
+          variant: anyNamed('variant'),
+          title: anyNamed('title'),
+          description: anyNamed('description'),
+          mainButtonTitle: anyNamed('mainButtonTitle'),
+          secondaryButtonTitle: anyNamed('secondaryButtonTitle'),
+          barrierDismissible: anyNamed('barrierDismissible'),
+        ));
+      });
+
+      testWidgets('Disabled', (tester) async {
+        registerPreferences(rapidModeEnabled: false);
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        final kana = currentKana(tester);
+        await tester.enterText(find.byType(TextField), kana.romaji);
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(find.byIcon(Icons.check), findsOne);
+        expect(fieldText(tester), kana.romaji);
+        expect(find.text('0 completed'), findsOne);
+      });
+
+      testWidgets('Toggle button', (tester) async {
+        final sharedPreferencesService = getAndRegisterSharedPreferencesService(
+          getKanaPracticeTypes: {KanaType.semiVoiced},
+        );
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.flash_off), findsNothing);
+        expect(find.byIcon(Icons.flash_on), findsNothing);
+        await tester.tap(find.byIcon(Icons.keyboard));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.flash_off), findsOne);
+
+        await tester.tap(find.byIcon(Icons.flash_off));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.flash_on), findsOne);
+        verify(sharedPreferencesService.setRapidModeEnabled(true)).called(1);
+
+        await tester.enterText(
+          find.byType(TextField),
+          currentKana(tester).romaji,
+        );
+        await tester.pump();
+        await tester.pump(delay);
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+
+        await tester.enterText(
+          find.byType(TextField),
+          currentKana(tester).romaji,
+        );
+        await tester.pump();
+        await tester.tap(find.byIcon(Icons.flash_on));
+        await tester.pump();
+        await tester.pump(delay * 2);
+        expect(find.byIcon(Icons.flash_off), findsOne);
+        expect(find.byIcon(Icons.arrow_forward), findsOne);
+        expect(find.text('1 completed'), findsOne);
+        verify(sharedPreferencesService.setRapidModeEnabled(false)).called(1);
+
+        await tester.tap(find.byIcon(Icons.arrow_forward));
+        await tester.pump();
+        expect(find.text('2 completed'), findsOne);
+
+        await tester.tap(find.byIcon(Icons.style));
+        await tester.pumpAndSettle();
+        expect(find.byIcon(Icons.flash_off), findsNothing);
+      });
+
+      testWidgets('Long press toggle button to edit delay', (tester) async {
+        final sharedPreferencesService = getAndRegisterSharedPreferencesService(
+          getKanaPracticeTypes: {KanaType.semiVoiced},
+          getKanaPracticeTypingEnabled: true,
+          getRapidModeEnabled: true,
+        );
+        final dialogService = getAndRegisterDialogService();
+        when(dialogService.showCustomDialog(
+          variant: DialogType.rapidModeDelay,
+          barrierDismissible: true,
+        )).thenAnswer((_) async {
+          when(sharedPreferencesService.getRapidModeDelay()).thenReturn(1000);
+          return null;
+        });
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.longPress(find.byIcon(Icons.flash_on));
+        await tester.pumpAndSettle();
+        verify(dialogService.showCustomDialog(
+          variant: DialogType.rapidModeDelay,
+          barrierDismissible: true,
+        )).called(1);
+        expect(find.byIcon(Icons.flash_on), findsOne);
+        verifyNever(
+          sharedPreferencesService.setRapidModeEnabled(any),
+        );
+
+        await tester.enterText(
+          find.byType(TextField),
+          currentKana(tester).romaji,
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 999));
+        expect(find.text('0 completed'), findsOne);
+        await tester.pump(tick);
+        await tester.pump();
+        expect(find.text('1 completed'), findsOne);
+      });
     });
   });
 }

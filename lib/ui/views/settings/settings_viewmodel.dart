@@ -48,6 +48,7 @@ class SettingsViewModel extends BaseViewModel {
   bool get showKanaPractice => _sharedPreferencesService.getShowKanaPractice();
   bool get showConjugationPractice =>
       _sharedPreferencesService.getShowConjugationPractice();
+  bool get rapidModeEnabled => _sharedPreferencesService.getRapidModeEnabled();
 
   void navigateToDev() {
     _navigationService.navigateTo(Routes.devView);
@@ -347,6 +348,18 @@ class SettingsViewModel extends BaseViewModel {
   void setShowConjugationPractice(bool value) {
     _sharedPreferencesService.setShowConjugationPractice(value);
     notifyListeners();
+  }
+
+  void setRapidModeEnabled(bool value) {
+    _sharedPreferencesService.setRapidModeEnabled(value);
+    notifyListeners();
+  }
+
+  Future<void> setRapidModeDelay() async {
+    await _dialogService.showCustomDialog(
+      variant: DialogType.rapidModeDelay,
+      barrierDismissible: true,
+    );
   }
 
   Future<void> requestDataDeletion() async {

@@ -36,6 +36,17 @@ class KanaPracticeView extends HookWidget {
               ? const IconThemeData(color: Colors.black)
               : null,
           actions: [
+            if (viewModel.typingEnabled)
+              IconButton(
+                onPressed: viewModel.toggleRapidMode,
+                onLongPress: viewModel.editRapidModeDelay,
+                tooltip: viewModel.rapidModeEnabled
+                    ? 'Disable rapid mode'
+                    : 'Enable rapid mode',
+                icon: Icon(
+                  viewModel.rapidModeEnabled ? Icons.flash_on : Icons.flash_off,
+                ),
+              ),
             IconButton(
               onPressed: () {
                 textEditingController.clear();
@@ -232,7 +243,6 @@ class _Typing extends ViewModelWidget<KanaPracticeViewModel> {
 
     void submit(String answer) {
       viewModel.submitAnswer(answer);
-      // Keep a wrong answer visible until moving on to the next flashcard
       if (!viewModel.showingAnswer) textEditingController.clear();
     }
 
@@ -273,9 +283,11 @@ class _Typing extends ViewModelWidget<KanaPracticeViewModel> {
                                     maintainState: true,
                                     child: Text(
                                       viewModel.activeFlashcards[0].romaji,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 32,
-                                        color: Colors.red,
+                                        color: viewModel.answerCorrect
+                                            ? Colors.green
+                                            : Colors.red,
                                       ),
                                     ),
                                   ),
@@ -292,10 +304,15 @@ class _Typing extends ViewModelWidget<KanaPracticeViewModel> {
             controller: textEditingController,
             onSubmit: submit,
             showingAnswer: viewModel.showingAnswer,
+            answerCorrect: viewModel.answerCorrect,
             onRetry: viewModel.retryAnswer,
             hintText: 'Romaji',
             skipPending: viewModel.skipPending,
             onSkipCancel: viewModel.cancelSkip,
+            shouldAutoSubmit: viewModel.rapidModeEnabled
+                ? viewModel.isCurrentAnswerCorrect
+                : null,
+            autoAdvanceDelay: viewModel.rapidModeDelay,
           ),
         ],
       ),

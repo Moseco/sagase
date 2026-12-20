@@ -34,6 +34,8 @@ const keyKanaPracticeTypes = 'kana_practice_types';
 const keyKanaPracticeTypingEnabled = 'kana_practice_typing_enabled';
 const keyConjugationPracticeWordTypes = 'conjugation_practice_word_types';
 const keyConjugationPracticeForms = 'conjugation_practice_forms';
+const keyRapidModeEnabled = 'rapid_mode_enabled';
+const keyRapidModeDelay = 'rapid_mode_delay';
 const keyShowKanaPractice = 'show_kana_practice';
 const keyShowConjugationPractice = 'show_conjugation_practice';
 
@@ -75,10 +77,14 @@ const defaultConjugationPracticeForms = {
   ConjugationPracticeForm.past,
   ConjugationPracticeForm.teForm,
 };
+const defaultRapidModeEnabled = false;
+const defaultRapidModeDelay = 500;
 const defaultShowKanaPractice = true;
 const defaultShowConjugationPractice = true;
 
 const searchQueryLimit = 1000;
+
+const rapidModeDelayOptions = [0, 500, 750, 1000, 1500];
 
 const userDataTransferFile = 'user_data_transfer.sagase';
 const isarDatabaseFile = 'default.isar';

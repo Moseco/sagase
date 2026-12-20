@@ -160,6 +160,23 @@ class SettingsView extends StatelessWidget {
                       activeSwitchColor: Theme.of(context).colorScheme.primary,
                       title: const Text('Show conjugation practice'),
                     ),
+                    SettingsTile.switchTile(
+                      initialValue: viewModel.rapidModeEnabled,
+                      onToggle: viewModel.setRapidModeEnabled,
+                      activeSwitchColor: Theme.of(context).colorScheme.primary,
+                      title: const Text('Rapid mode'),
+                      description: const Text(
+                        'Automatically submit a correct answer while typing in kana and conjugation practice.',
+                      ),
+                    ),
+                    SettingsTile.navigation(
+                      enabled: viewModel.rapidModeEnabled,
+                      title: const Text('Rapid mode delay'),
+                      description: const Text(
+                        'How long a correct answer is shown in rapid mode before moving on.',
+                      ),
+                      onPressed: (_) => viewModel.setRapidModeDelay(),
+                    ),
                   ],
                 ),
                 SettingsSection(

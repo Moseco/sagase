@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:sagase/utils/hiragana_input_formatter.dart';
 import 'package:sagase/utils/romaji_converter.dart';
 
@@ -14,7 +17,10 @@ import 'package:sagase/utils/romaji_converter.dart';
 /// While [skipPending] is true the hint tells the user that submitting the
 /// empty input again reveals the answer, and [onSkipCancel] is called as soon
 /// as the user types something so that the skip has to be confirmed again.
-class TypingAnswerBar extends StatelessWidget {
+/// If [shouldAutoSubmit] is provided, the input is submitted as soon as it
+/// returns true for the typed answer. A correct answer is then submitted again
+/// after [autoAdvanceDelay] to move on without any input from the user.
+class TypingAnswerBar extends HookWidget {
   final TextEditingController controller;
   final void Function(String answer) onSubmit;
   final bool showingAnswer;
@@ -24,6 +30,8 @@ class TypingAnswerBar extends StatelessWidget {
   final String? hintText;
   final bool skipPending;
   final void Function()? onSkipCancel;
+  final bool Function(String answer)? shouldAutoSubmit;
+  final Duration autoAdvanceDelay;
 
   static const skipHintText = 'Submit again to reveal the answer';
 
@@ -37,12 +45,17 @@ class TypingAnswerBar extends StatelessWidget {
     this.hintText,
     this.skipPending = false,
     this.onSkipCancel,
+    this.shouldAutoSubmit,
+    this.autoAdvanceDelay = Duration.zero,
     super.key,
   });
 
+  String _finalize(String text) =>
+      convertToHiragana ? romajiToHiragana(text, finalize: true) : text;
+
   void _submit() {
-    if (convertToHiragana && !showingAnswer) {
-      final finalized = romajiToHiragana(controller.text, finalize: true);
+    if (!showingAnswer) {
+      final finalized = _finalize(controller.text);
       if (finalized != controller.text) {
         controller.value = TextEditingValue(
           text: finalized,
@@ -56,6 +69,22 @@ class TypingAnswerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final answerColor = answerCorrect ? Colors.green : Colors.red;
+
+    // Only move on while the route is on top so that an open dialog pauses it
+    final route = ModalRoute.of(context);
+    bool isCurrentRoute() => route?.isCurrent ?? true;
+    final autoAdvance = shouldAutoSubmit != null &&
+        showingAnswer &&
+        answerCorrect &&
+        isCurrentRoute();
+    useEffect(() {
+      if (!autoAdvance) return null;
+      final timer = Timer(autoAdvanceDelay, () {
+        // Popping the route does not rebuild it so check again
+        if (isCurrentRoute()) _submit();
+      });
+      return timer.cancel;
+    }, [autoAdvance, autoAdvanceDelay]);
 
     return Card(
       elevation: 8,
@@ -85,8 +114,13 @@ class TypingAnswerBar extends StatelessWidget {
                   onChanged: (value) {
                     if (showingAnswer) {
                       onRetry?.call();
-                    } else if (skipPending && value.isNotEmpty) {
+                      return;
+                    }
+                    if (skipPending && value.isNotEmpty) {
                       onSkipCancel?.call();
+                    }
+                    if (shouldAutoSubmit?.call(_finalize(value)) ?? false) {
+                      _submit();
                     }
                   },
                   inputFormatters: [

@@ -335,6 +335,24 @@ class SharedPreferencesService implements InitializableDependency {
     );
   }
 
+  bool getRapidModeEnabled() {
+    return _sharedPreferences.getBool(constants.keyRapidModeEnabled) ??
+        constants.defaultRapidModeEnabled;
+  }
+
+  Future<void> setRapidModeEnabled(bool value) async {
+    await _sharedPreferences.setBool(constants.keyRapidModeEnabled, value);
+  }
+
+  int getRapidModeDelay() {
+    return _sharedPreferences.getInt(constants.keyRapidModeDelay) ??
+        constants.defaultRapidModeDelay;
+  }
+
+  Future<void> setRapidModeDelay(int value) async {
+    await _sharedPreferences.setInt(constants.keyRapidModeDelay, value);
+  }
+
   bool getShowKanaPractice() {
     return _sharedPreferences.getBool(constants.keyShowKanaPractice) ??
         constants.defaultShowKanaPractice;

@@ -41,6 +41,16 @@ class ConjugationPracticeView extends HookWidget {
                 : null,
             actions: [
               IconButton(
+                onPressed: viewModel.toggleRapidMode,
+                onLongPress: viewModel.editRapidModeDelay,
+                tooltip: viewModel.rapidModeEnabled
+                    ? 'Disable rapid mode'
+                    : 'Enable rapid mode',
+                icon: Icon(
+                  viewModel.rapidModeEnabled ? Icons.flash_on : Icons.flash_off,
+                ),
+              ),
+              IconButton(
                 onPressed: () async {
                   if (!await viewModel.editSelection()) return;
                   textEditingController.clear();
@@ -100,6 +110,10 @@ class ConjugationPracticeView extends HookWidget {
                   hintText: 'Type in romaji or kana',
                   skipPending: viewModel.skipPending,
                   onSkipCancel: viewModel.cancelSkip,
+                  shouldAutoSubmit: viewModel.rapidModeEnabled
+                      ? viewModel.isCurrentAnswerCorrect
+                      : null,
+                  autoAdvanceDelay: viewModel.rapidModeDelay,
                 ),
               ],
             ),

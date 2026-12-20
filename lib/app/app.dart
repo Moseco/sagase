@@ -24,6 +24,7 @@ import 'package:sagase/ui/dialogs/note_edit_dialog.dart';
 import 'package:sagase/ui/dialogs/number_text_field_dialog.dart';
 import 'package:sagase/ui/dialogs/percent_indicator_dialog.dart';
 import 'package:sagase/ui/dialogs/progress_indicator_dialog.dart';
+import 'package:sagase/ui/dialogs/rapid_mode_delay_dialog.dart';
 import 'package:sagase/ui/dialogs/search_filter_dialog.dart';
 import 'package:sagase/ui/dialogs/text_field_dialog.dart';
 import 'package:sagase/ui/dialogs/theme_selection_dialog.dart';
@@ -143,6 +144,7 @@ import 'package:stacked_themes/stacked_themes.dart';
     StackedDialog(classType: NoteEditDialog),
     StackedDialog(classType: KanaPracticeSelectionDialog),
     StackedDialog(classType: ConjugationPracticeSelectionDialog),
+    StackedDialog(classType: RapidModeDelayDialog),
   ],
 )
 class AppSetup {
