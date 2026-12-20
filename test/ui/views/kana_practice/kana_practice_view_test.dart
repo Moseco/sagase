@@ -478,13 +478,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.arrow_forward), findsOne);
 
-      // Changing to the correct answer or clearing should be ignored
+      // Changing to the correct answer or adding text should be ignored
       await tester.enterText(find.byType(TextField), kana.romaji);
-      await tester.pump();
+      await tester.pumpAndSettle();
       expect(fieldText(), 'ka');
-      await tester.enterText(find.byType(TextField), '');
-      await tester.pump();
+      expect(find.byIcon(Icons.arrow_forward), findsOne);
+      await tester.enterText(find.byType(TextField), 'kaa');
+      await tester.pumpAndSettle();
       expect(fieldText(), 'ka');
+      expect(find.byIcon(Icons.arrow_forward), findsOne);
 
       // Keyboard should stay connected so submitting still moves on
       expect(tester.testTextInput.hasAnyClients, true);
@@ -500,6 +502,47 @@ void main() {
       await tester.enterText(find.byType(TextField), 'p');
       await tester.pump();
       expect(fieldText(), 'p');
+    });
+
+    testWidgets('Deleting a wrong answer retries the flashcard',
+        (tester) async {
+      getAndRegisterSharedPreferencesService(
+        getKanaPracticeTypes: {KanaType.semiVoiced},
+        getKanaPracticeTypingEnabled: true,
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+      );
+      await tester.pumpAndSettle();
+
+      final kana = currentKana(tester);
+      await tester.enterText(find.byType(TextField), 'ka');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.arrow_forward), findsOne);
+
+      // Deleting a character clears the input and stays on the flashcard
+      await tester.enterText(find.byType(TextField), 'k');
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        '',
+      );
+      expect(find.byIcon(Icons.check), findsOne);
+      expect(find.byIcon(Icons.arrow_forward), findsNothing);
+      expect(currentKana(tester), kana);
+      expect(find.text('0 completed'), findsOne);
+      expect(find.text('5 cards left'), findsOne);
+
+      // The same flashcard can be answered again
+      await tester.enterText(find.byType(TextField), kana.romaji);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 completed'), findsOne);
+      expect(find.text('4 cards left'), findsOne);
     });
   });
 }

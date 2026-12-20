@@ -292,6 +292,7 @@ class _Typing extends ViewModelWidget<KanaPracticeViewModel> {
             controller: textEditingController,
             onSubmit: submit,
             showingAnswer: viewModel.showingAnswer,
+            onRetry: viewModel.retryAnswer,
             hintText: 'Romaji',
             skipPending: viewModel.skipPending,
             onSkipCancel: viewModel.cancelSkip,
