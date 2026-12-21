@@ -26,6 +26,11 @@ class ConjugationPracticeView extends HookWidget {
           if (!viewModel.showingAnswer) textEditingController.clear();
         }
 
+        void autoAdvance() {
+          viewModel.autoAdvance();
+          if (!viewModel.showingAnswer) textEditingController.clear();
+        }
+
         return Scaffold(
           appBar: AppBar(
             backgroundColor: Colors.transparent,
@@ -113,6 +118,8 @@ class ConjugationPracticeView extends HookWidget {
                   shouldAutoSubmit: viewModel.rapidModeEnabled
                       ? viewModel.isCurrentAnswerCorrect
                       : null,
+                  onAutoAdvance:
+                      viewModel.rapidModeEnabled ? autoAdvance : null,
                   autoAdvanceDelay: viewModel.rapidModeDelay,
                 ),
               ],

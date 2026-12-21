@@ -19,7 +19,8 @@ import 'package:stacked_services/stacked_services.dart';
 /// anything in between should call [cancelSkip]. If [rapidModeEnabled] is true,
 /// the view should submit a typed answer as soon as [isCurrentAnswerCorrect]
 /// returns true for it. A correct answer is then shown for [rapidModeDelay]
-/// before the view should move on, or not shown at all if there is no delay.
+/// before the view should call [autoAdvance], or not shown at all if there is
+/// no delay.
 abstract class PracticeViewModel<T> extends BaseViewModel {
   final navigationService = locator<NavigationService>();
   final dialogService = locator<DialogService>();
@@ -120,6 +121,12 @@ abstract class PracticeViewModel<T> extends BaseViewModel {
 
     _showingAnswer = true;
     notifyListeners();
+  }
+
+  Future<void> autoAdvance() async {
+    if (!_rapidModeEnabled || !_showingAnswer || !_answerCorrect) return;
+    _showingAnswer = false;
+    return answerItem(true);
   }
 
   void toggleRapidMode() {

@@ -719,6 +719,26 @@ void main() {
         expect(find.text(TypingAnswerBar.skipHintText), findsNothing);
       });
 
+      testWidgets('Submitting right before the timer ends', (tester) async {
+        registerPreferences();
+        await tester.pumpWidget(
+          const MaterialApp(home: KanaPracticeView(randomSeed: 123)),
+        );
+        await tester.pumpAndSettle();
+
+        final kana = currentKana(tester);
+        await tester.enterText(find.byType(TextField), kana.romaji);
+        await tester.pump();
+        await tester.pump(delay - tick);
+
+        // The timer ends before the next frame would cancel it
+        await tester.testTextInput.receiveAction(TextInputAction.done);
+        await tester.pump(tick * 2);
+        expect(currentKana(tester), isNot(kana));
+        expect(find.text('1 completed'), findsOne);
+        expect(find.text(TypingAnswerBar.skipHintText), findsNothing);
+      });
+
       testWidgets('Open dialog pauses moving on', (tester) async {
         registerPreferences();
         await tester.pumpWidget(

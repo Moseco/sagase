@@ -18,8 +18,11 @@ import 'package:sagase/utils/romaji_converter.dart';
 /// empty input again reveals the answer, and [onSkipCancel] is called as soon
 /// as the user types something so that the skip has to be confirmed again.
 /// If [shouldAutoSubmit] is provided, the input is submitted as soon as it
-/// returns true for the typed answer. A correct answer is then submitted again
-/// after [autoAdvanceDelay] to move on without any input from the user.
+/// returns true for the typed answer. If [onAutoAdvance] is provided, it is
+/// called once a correct answer has been shown for [autoAdvanceDelay] to move
+/// on without any input from the user. It can be called right after the user
+/// moved on, before this widget is rebuilt, so it should check that the answer
+/// is still shown.
 class TypingAnswerBar extends HookWidget {
   final TextEditingController controller;
   final void Function(String answer) onSubmit;
@@ -31,6 +34,7 @@ class TypingAnswerBar extends HookWidget {
   final bool skipPending;
   final void Function()? onSkipCancel;
   final bool Function(String answer)? shouldAutoSubmit;
+  final void Function()? onAutoAdvance;
   final Duration autoAdvanceDelay;
 
   static const skipHintText = 'Submit again to reveal the answer';
@@ -46,6 +50,7 @@ class TypingAnswerBar extends HookWidget {
     this.skipPending = false,
     this.onSkipCancel,
     this.shouldAutoSubmit,
+    this.onAutoAdvance,
     this.autoAdvanceDelay = Duration.zero,
     super.key,
   });
@@ -73,7 +78,7 @@ class TypingAnswerBar extends HookWidget {
     // Only move on while the route is on top so that an open dialog pauses it
     final route = ModalRoute.of(context);
     bool isCurrentRoute() => route?.isCurrent ?? true;
-    final autoAdvance = shouldAutoSubmit != null &&
+    final autoAdvance = onAutoAdvance != null &&
         showingAnswer &&
         answerCorrect &&
         isCurrentRoute();
@@ -81,7 +86,7 @@ class TypingAnswerBar extends HookWidget {
       if (!autoAdvance) return null;
       final timer = Timer(autoAdvanceDelay, () {
         // Popping the route does not rebuild it so check again
-        if (isCurrentRoute()) _submit();
+        if (isCurrentRoute()) onAutoAdvance!();
       });
       return timer.cancel;
     }, [autoAdvance, autoAdvanceDelay]);

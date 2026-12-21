@@ -246,6 +246,11 @@ class _Typing extends ViewModelWidget<KanaPracticeViewModel> {
       if (!viewModel.showingAnswer) textEditingController.clear();
     }
 
+    void autoAdvance() {
+      viewModel.autoAdvance();
+      if (!viewModel.showingAnswer) textEditingController.clear();
+    }
+
     return Expanded(
       child: Column(
         children: [
@@ -312,6 +317,7 @@ class _Typing extends ViewModelWidget<KanaPracticeViewModel> {
             shouldAutoSubmit: viewModel.rapidModeEnabled
                 ? viewModel.isCurrentAnswerCorrect
                 : null,
+            onAutoAdvance: viewModel.rapidModeEnabled ? autoAdvance : null,
             autoAdvanceDelay: viewModel.rapidModeDelay,
           ),
         ],
