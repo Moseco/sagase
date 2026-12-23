@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:kana_kit/kana_kit.dart';
 import 'package:sagase/app/app.dialogs.dart';
 import 'package:sagase/app/app.locator.dart';
 import 'package:sagase/app/app.router.dart';
+import 'package:sagase/services/mecab_service.dart';
 import 'package:sagase/ui/dialogs/flashcard_set_select_dialog.dart';
+import 'package:sagase/utils/dictionary_list_filter.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'package:sagase/services/dictionary_service.dart';
 import 'package:stacked/stacked.dart';
@@ -18,6 +21,9 @@ class DictionaryListViewModel extends FutureViewModel {
   final _navigationService = locator<NavigationService>();
   final _dictionaryService = locator<DictionaryService>();
   final _dialogService = locator<DialogService>();
+  final _mecabService = locator<MecabService>();
+
+  final _kanaKit = const KanaKit();
 
   DictionaryList dictionaryList;
 
@@ -26,6 +32,20 @@ class DictionaryListViewModel extends FutureViewModel {
   List<Grammar>? grammarList;
   bool get loaded =>
       vocabList != null && kanjiList != null && grammarList != null;
+
+  final _filter = const DictionaryListFilter();
+
+  bool _searching = false;
+  bool get searching => _searching;
+
+  String _searchText = '';
+  String get searchText => _searchText;
+  bool get filterActive => _searchText.trim().isNotEmpty;
+
+  // Items matching the search text, all items when not searching
+  List<Vocab> filteredVocabList = [];
+  List<Kanji> filteredKanjiList = [];
+  List<Grammar> filteredGrammarList = [];
 
   StreamSubscription<DictionaryItemIdsResult>? _myDictionaryListWatcher;
 
@@ -39,6 +59,7 @@ class DictionaryListViewModel extends FutureViewModel {
       kanjiList = await _dictionaryService.getKanjiList(dictionaryList.kanji);
       grammarList =
           await _dictionaryService.getGrammarList(dictionaryList.grammar);
+      _applyFilter();
     } else {
       // Start watching vocab and kanji
       final stream = _dictionaryService
@@ -83,8 +104,47 @@ class DictionaryListViewModel extends FutureViewModel {
           );
         }
 
+        _applyFilter();
         rebuildUi();
       });
+    }
+  }
+
+  void startSearch() {
+    _searching = true;
+    rebuildUi();
+  }
+
+  void stopSearch() {
+    _searching = false;
+    _searchText = '';
+    _applyFilter();
+    rebuildUi();
+  }
+
+  void searchOnChange(String value) {
+    if (value == _searchText) return;
+    _searchText = value;
+    _applyFilter();
+    rebuildUi();
+  }
+
+  void _applyFilter() {
+    if (!loaded) return;
+    filteredVocabList = _filter.filterVocab(vocabList!, _searchText);
+    filteredKanjiList = _filter.filterKanji(kanjiList!, _searchText);
+    filteredGrammarList = _filter.filterGrammar(grammarList!, _searchText);
+
+    // Try again with base forms like the main search does, since conjugated
+    // words are not found otherwise
+    if (filterActive &&
+        filteredVocabList.isEmpty &&
+        vocabList!.isNotEmpty &&
+        !_kanaKit.isRomaji(_searchText)) {
+      filteredVocabList = _filter.filterVocabByTokens(
+        vocabList!,
+        _mecabService.parseText(_searchText.trim()),
+      );
     }
   }
 
@@ -94,7 +154,7 @@ class DictionaryListViewModel extends FutureViewModel {
       arguments: VocabViewArguments(
         vocab: vocab,
         vocabListIndex: index,
-        vocabList: List.of(vocabList!),
+        vocabList: List.of(filteredVocabList),
       ),
     );
   }
@@ -105,7 +165,7 @@ class DictionaryListViewModel extends FutureViewModel {
       arguments: KanjiViewArguments(
         kanji: kanji,
         kanjiListIndex: index,
-        kanjiList: List.of(kanjiList!),
+        kanjiList: List.of(filteredKanjiList),
       ),
     );
   }
@@ -116,7 +176,7 @@ class DictionaryListViewModel extends FutureViewModel {
       arguments: GrammarViewArguments(
         grammar: grammar,
         grammarListIndex: index,
-        grammarList: List.of(grammarList!),
+        grammarList: List.of(filteredGrammarList),
       ),
     );
   }

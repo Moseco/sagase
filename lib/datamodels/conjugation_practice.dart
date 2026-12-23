@@ -121,9 +121,7 @@ class ConjugationPracticeWord {
 
   String get writing => removeFurigana(furigana);
 
-  String get reading => parseFurigana(furigana)
-      .map((pair) => pair.reading ?? pair.writing)
-      .join();
+  String get reading => furiganaToReading(furigana);
 }
 
 class ConjugationPracticeQuestion {

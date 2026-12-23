@@ -74,4 +74,14 @@ void main() {
       expect(removeFurigana('たべたい'), 'たべたい');
     });
   });
+
+  group('furiganaToReading', () {
+    test('with readings', () {
+      expect(furiganaToReading('を 禁[きん]じ 得[え]ない'), 'をきんじえない');
+    });
+
+    test('without readings', () {
+      expect(furiganaToReading('たべたい'), 'たべたい');
+    });
+  });
 }

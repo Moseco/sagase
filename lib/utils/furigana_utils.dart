@@ -54,3 +54,8 @@ List<RubyTextPair> parseFurigana(String text) {
 /// Returns Anki furigana formatted text without any of the readings.
 String removeFurigana(String text) =>
     parseFurigana(text).map((pair) => pair.writing).join();
+
+/// Returns Anki furigana formatted text with the readings in place of the text
+/// they apply to.
+String furiganaToReading(String text) =>
+    parseFurigana(text).map((pair) => pair.reading ?? pair.writing).join();

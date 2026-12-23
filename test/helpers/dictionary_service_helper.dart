@@ -337,7 +337,7 @@ Future<DictionaryService> setUpDictionaryData({
       ),
       const GrammarsCompanion(
         id: drift.Value(3),
-        form: drift.Value('～たい'),
+        form: drift.Value('〜たい'),
         meaning: drift.Value('want to do'),
         jlptLevel: drift.Value(5),
         exampleJapanese: drift.Value("食べたい"),
