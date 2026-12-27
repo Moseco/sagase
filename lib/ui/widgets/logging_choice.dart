@@ -50,17 +50,17 @@ class _LoggingChoiceState extends State<LoggingChoice> {
       children: [
         FilledButton(
           onPressed: () => widget.onChoice(true, true),
-          child: const Text('Allow logs'),
+          child: const Text('Share'),
         ),
         const SizedBox(height: 8),
         OutlinedButton(
           onPressed: () => widget.onChoice(false, false),
-          child: const Text('Disable logs'),
+          child: const Text("Don't share"),
         ),
         const SizedBox(height: 4),
         TextButton(
           onPressed: () => setState(() => _showMoreSettings = true),
-          child: const Text('More settings'),
+          child: const Text('Choose what to share'),
         ),
       ],
     );

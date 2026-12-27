@@ -113,8 +113,8 @@ void main() {
     });
 
     for (final (button, choices) in [
-      ('Allow logs', (true, true)),
-      ('Disable logs', (false, false)),
+      ('Share', (true, true)),
+      ("Don't share", (false, false)),
     ]) {
       testWidgets('$button continues to the last page', (tester) async {
         await pumpView(tester);
@@ -131,11 +131,11 @@ void main() {
       });
     }
 
-    testWidgets('More settings requires a choice', (tester) async {
+    testWidgets('Choose what to share requires a choice', (tester) async {
       await pumpView(tester);
       await tapText(tester, 'Skip');
 
-      await tapText(tester, 'More settings');
+      await tapText(tester, 'Choose what to share');
       expect(find.text('Next'), findsNothing);
 
       await tapText(tester, 'Save choices');
@@ -149,7 +149,7 @@ void main() {
 
       Object? error;
       await runZonedGuarded(
-        () => tapText(tester, 'Allow logs'),
+        () => tapText(tester, 'Share'),
         (e, _) => error = e,
       );
       expect(error, isException);
