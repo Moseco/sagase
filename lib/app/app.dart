@@ -9,6 +9,7 @@ import 'package:sagase/ui/bottom_sheets/add_to_my_list_bottom_sheet.dart';
 import 'package:sagase/ui/bottom_sheets/assign_lists_bottom_sheet.dart';
 import 'package:sagase/ui/bottom_sheets/assign_my_lists_bottom_sheet.dart';
 import 'package:sagase/ui/bottom_sheets/select_dictionary_item_bottom_sheet.dart';
+import 'package:sagase/ui/bottom_sheets/privacy_update_bottom_sheet.dart';
 import 'package:sagase/ui/bottom_sheets/stroke_order_bottom_sheet.dart';
 import 'package:sagase/ui/bottom_sheets/text_analysis_history_bottom_sheet.dart';
 import 'package:sagase/ui/dialogs/confirmation_dialog.dart';
@@ -105,8 +106,8 @@ import 'package:stacked_themes/stacked_themes.dart';
     LazySingleton(classType: DialogService),
     LazySingleton(classType: BottomSheetService),
     LazySingleton(classType: SnackbarService),
-    InitializableSingleton(classType: FirebaseService),
     InitializableSingleton(classType: SharedPreferencesService),
+    InitializableSingleton(classType: FirebaseService),
     LazySingleton(classType: DictionaryService),
     LazySingleton(classType: DigitalInkService),
     LazySingleton(classType: MecabService),
@@ -126,6 +127,7 @@ import 'package:stacked_themes/stacked_themes.dart';
     StackedBottomsheet(classType: StrokeOrderBottomSheet),
     StackedBottomsheet(classType: DictionaryItemsBottomSheet),
     StackedBottomsheet(classType: TextAnalysisHistoryBottomSheet),
+    StackedBottomsheet(classType: PrivacyUpdateBottomSheet),
   ],
   dialogs: [
     StackedDialog(classType: TextFieldDialog),

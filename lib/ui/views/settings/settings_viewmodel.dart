@@ -36,7 +36,7 @@ class SettingsViewModel extends BaseViewModel {
   int get flashcardDistance => _sharedPreferencesService.getFlashcardDistance();
   int get flashcardCorrectAnswersRequired =>
       _sharedPreferencesService.getFlashcardCorrectAnswersRequired();
-  bool get analyticsEnabled => _sharedPreferencesService.getAnalyticsEnabled();
+  bool get analyticsEnabled => _firebaseService.analyticsEnabled;
   bool get crashlyticsEnabled => _firebaseService.crashlyticsEnabled;
   bool get startOnLearningView =>
       _sharedPreferencesService.getStartOnLearningView();
@@ -314,14 +314,13 @@ class SettingsViewModel extends BaseViewModel {
     _navigationService.navigateTo(Routes.aboutView);
   }
 
-  void setAnalyticsEnabled(bool value) {
-    _firebaseService.setAnalyticsEnabled(value);
-    _sharedPreferencesService.setAnalyticsEnabled(value);
+  Future<void> setAnalyticsEnabled(bool value) async {
+    await _firebaseService.setAnalyticsEnabled(value);
     notifyListeners();
   }
 
-  void setCrashlyticsEnabled(bool value) {
-    _firebaseService.setCrashlyticsEnabled(value);
+  Future<void> setCrashlyticsEnabled(bool value) async {
+    await _firebaseService.setCrashlyticsEnabled(value);
     notifyListeners();
   }
 

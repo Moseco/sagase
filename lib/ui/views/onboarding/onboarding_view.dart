@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:introduction_screen/introduction_screen.dart';
+import 'package:sagase/ui/widgets/logging_choice.dart';
 import 'package:stacked/stacked.dart';
 
 import 'onboarding_viewmodel.dart';
@@ -22,12 +23,16 @@ class OnboardingView extends StackedView<OnboardingViewModel> {
       canPop: false,
       child: Scaffold(
         body: IntroductionScreen(
+          key: viewModel.introKey,
           next: const Text('Next'),
           done: const Text('Done'),
-          showSkipButton: true,
+          showSkipButton: viewModel.showSkip,
           skip: const Text('Skip'),
           onDone: viewModel.finishOnboarding,
-          onSkip: viewModel.finishOnboarding,
+          onSkip: viewModel.skipToSettings,
+          onChange: viewModel.setCurrentPage,
+          canProgress: viewModel.canProgress,
+          isProgressTap: false,
           dotsDecorator: DotsDecorator(
             color: Colors.grey,
             activeColor: Theme.of(context).colorScheme.primary,
@@ -71,31 +76,23 @@ class OnboardingView extends StackedView<OnboardingViewModel> {
                     value: viewModel.properNounsEnabled,
                     onChanged: viewModel.setProperNounsEnabled,
                   ),
-                  SwitchListTile(
-                    title: const Text(
-                      'Analytics',
-                      style: TextStyle(fontSize: 18),
-                    ),
-                    activeColor: Theme.of(context).colorScheme.primary,
-                    value: viewModel.analyticsEnabled,
-                    onChanged: viewModel.setAnalyticsEnabled,
-                  ),
-                  SwitchListTile(
-                    title: const Text(
-                      'Crash reports',
-                      style: TextStyle(fontSize: 18),
-                    ),
-                    activeColor: Theme.of(context).colorScheme.primary,
-                    value: viewModel.crashlyticsEnabled,
-                    onChanged: viewModel.setCrashlyticsEnabled,
-                  ),
                   const SizedBox(height: 16),
                   const Text(
-                    'This app can collect basic usage analytics and crash reports. No personally identifying information is collected. You can always update your choice in the settings.',
+                    'Help improve Sagase by sharing basic usage analytics and crash reports. No personally identifying information is collected. You can always update your choice in the settings.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.normal,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: LoggingChoice(
+                      initialAnalyticsEnabled: viewModel.analyticsEnabled,
+                      initialCrashlyticsEnabled: viewModel.crashlyticsEnabled,
+                      onChoice: viewModel.setLoggingChoice,
+                      onChanged: viewModel.updateLoggingChoice,
                     ),
                   ),
                   TextButton(
