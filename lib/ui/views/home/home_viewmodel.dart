@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:in_app_review/in_app_review.dart';
+import 'package:sagase/app/app.bottomsheets.dart';
 import 'package:sagase/app/app.dialogs.dart';
 import 'package:sagase/app/app.locator.dart';
 import 'package:sagase/app/app.router.dart';
@@ -26,6 +27,7 @@ class HomeViewModel extends IndexTrackingViewModel {
   final _snackbarService = locator<SnackbarService>();
   final _dialogService = locator<DialogService>();
   final _dictionaryService = locator<DictionaryService>();
+  final _bottomSheetService = locator<BottomSheetService>();
 
   bool _showNavigationBar = true;
   bool get showNavigationBar => _showNavigationBar;
@@ -62,7 +64,7 @@ class HomeViewModel extends IndexTrackingViewModel {
     }
   }
 
-  void _checkChangelog() {
+  Future<void> _checkChangelog() async {
     int? versionShown = _sharedPreferencesService.getChangelogVersionShown();
 
     if (versionShown == null) {
@@ -72,11 +74,22 @@ class HomeViewModel extends IndexTrackingViewModel {
       // Existing user, show changelog
       _sharedPreferencesService.setChangelogVersionShown();
       // Zero duration delay to avoid concurrent build/navigation issues
-      Future.delayed(
+      await Future.delayed(
         Duration.zero,
         _navigationService.navigateToChangelogView,
       );
+      // Analytics and crash reports became opt in with changelog version 7
+      if (versionShown < 7) await _showPrivacyUpdate();
     }
+  }
+
+  Future<void> _showPrivacyUpdate() async {
+    await _bottomSheetService.showCustomSheet(
+      variant: BottomSheetType.privacyUpdateBottom,
+      barrierDismissible: false,
+      enableDrag: false,
+      isScrollControlled: true,
+    );
   }
 
   void _listenForFiles() async {
