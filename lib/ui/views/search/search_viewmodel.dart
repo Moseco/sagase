@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:async/async.dart';
 import 'package:camera/camera.dart';
 import 'package:google_mlkit_digital_ink_recognition/google_mlkit_digital_ink_recognition.dart';
@@ -17,6 +19,8 @@ import 'package:stacked/stacked.dart';
 import 'package:stacked_services/stacked_services.dart';
 
 class SearchViewModel extends FutureViewModel {
+  static const _searchHistorySaveDelay = Duration(milliseconds: 500);
+
   final _dictionaryService = locator<DictionaryService>();
   final _navigationService = locator<NavigationService>();
   final _digitalInkService = locator<DigitalInkService>();
@@ -31,7 +35,7 @@ class SearchViewModel extends FutureViewModel {
   String get searchString => _searchString;
   List<DictionaryItem>? searchResult;
 
-  CancelableOperation<(List<DictionaryItem>, bool)>? _searchOperation;
+  bool _searchRunning = false;
   CancelableOperation<(List<String>, Set<String>)>? _radicalOperation;
 
   InputMode _inputMode = InputMode.text;
@@ -51,6 +55,8 @@ class SearchViewModel extends FutureViewModel {
 
   List<SearchHistoryItem> searchHistory = [];
   SearchHistoryItem? _currentSearchHistoryItem;
+  SearchHistoryItem? _unsavedSearchHistoryItem;
+  Timer? _searchHistorySaveTimer;
 
   SearchFilter _searchFilter = SearchFilter.vocab;
   SearchFilter get searchFilter => _searchFilter;
@@ -93,18 +99,8 @@ class SearchViewModel extends FutureViewModel {
     if (stringToSearch == _searchString && allowSkip) return;
     _searchString = stringToSearch;
 
-    _searchOperation?.cancel();
-
     if (_searchString.isNotEmpty) {
-      _searchOperation = CancelableOperation.fromFuture(
-        _search(_searchString, _searchFilter),
-      );
-
-      _searchOperation!.then((value) {
-        searchResult = value.$1;
-        _promptAnalysis = value.$2;
-        notifyListeners();
-      });
+      _search();
 
       if (_currentSearchHistoryItem == null) {
         _currentSearchHistoryItem = SearchHistoryItem(
@@ -112,15 +108,16 @@ class SearchViewModel extends FutureViewModel {
           searchText: _searchString,
         );
         searchHistory.insert(0, _currentSearchHistoryItem!);
-        _dictionaryService.setSearchHistoryItem(_currentSearchHistoryItem!);
+        _scheduleSearchHistorySave(_currentSearchHistoryItem!);
       } else if (!_currentSearchHistoryItem!.searchText
           .startsWith(_searchString)) {
         _currentSearchHistoryItem =
             _currentSearchHistoryItem!.copyWith(searchText: _searchString);
         searchHistory[0] = _currentSearchHistoryItem!;
-        _dictionaryService.setSearchHistoryItem(_currentSearchHistoryItem!);
+        _scheduleSearchHistorySave(_currentSearchHistoryItem!);
       }
     } else {
+      _saveSearchHistoryItem();
       _currentSearchHistoryItem = null;
       _promptAnalysis = false;
       searchResult = null;
@@ -128,32 +125,48 @@ class SearchViewModel extends FutureViewModel {
     }
   }
 
-  Future<(List<DictionaryItem>, bool)> _search(
-    String query,
-    SearchFilter filter,
-  ) async {
-    final results = await _dictionaryService.searchDictionary(query, filter);
+  /// Searches for the current text. Queries can not be stopped once started, so
+  /// only one search runs at a time to not have them queue up while typing.
+  /// Text entered during a search is searched when it ends, skipping everything
+  /// but the newest.
+  Future<void> _search() async {
+    if (_searchRunning || _searchString.isEmpty) return;
+    _searchRunning = true;
 
-    bool promptAnalysis = false;
+    final query = _searchString;
+    final filter = _searchFilter;
+    bool isCurrent() => query == _searchString && filter == _searchFilter;
 
-    if (filter == SearchFilter.vocab &&
-        results.isEmpty &&
-        !_kanaKit.isRomaji(query)) {
-      final tokens = _mecabService.parseText(query);
+    try {
+      final results = await _dictionaryService.searchDictionary(query, filter);
+      bool promptAnalysis = false;
 
-      for (final token in tokens) {
-        final tokenResults =
-            await _dictionaryService.getVocabByJapaneseTextToken(token);
+      if (filter == SearchFilter.vocab &&
+          results.isEmpty &&
+          !_kanaKit.isRomaji(query)) {
+        for (final token in _mecabService.parseText(query)) {
+          // Long text has many tokens, so stop if the results will not be used
+          if (!isCurrent()) return;
 
-        if (tokenResults.isNotEmpty) {
-          results.add(tokenResults[0]);
+          final tokenResults =
+              await _dictionaryService.getVocabByJapaneseTextToken(token);
+
+          if (tokenResults.isNotEmpty) {
+            results.add(tokenResults[0]);
+          }
         }
+
+        promptAnalysis = results.isNotEmpty;
       }
 
-      promptAnalysis = results.isNotEmpty;
+      if (!isCurrent()) return;
+      searchResult = results;
+      _promptAnalysis = promptAnalysis;
+      notifyListeners();
+    } finally {
+      _searchRunning = false;
+      if (!isCurrent()) _search();
     }
-
-    return (results, promptAnalysis);
   }
 
   Future<void> recognizeWriting(Ink ink) async {
@@ -162,24 +175,53 @@ class SearchViewModel extends FutureViewModel {
   }
 
   void searchHistoryItemSelected(SearchHistoryItem item) {
-    // Remove the selected one form the list
-    searchHistory.remove(item);
-    // Update in database
-    _dictionaryService.deleteSearchHistoryItem(item);
+    _removeSearchHistoryItem(item);
     // Do the actual search
     searchOnChange(item.searchText);
+    // The old item is already deleted, so do not wait to save the new one
+    _saveSearchHistoryItem();
   }
 
   void searchHistoryItemDeleted(SearchHistoryItem item) {
-    // Remove the selected one form the list
-    searchHistory.remove(item);
-    // Update in database
-    _dictionaryService.deleteSearchHistoryItem(item);
+    _removeSearchHistoryItem(item);
     notifyListeners();
   }
 
+  void _removeSearchHistoryItem(SearchHistoryItem item) {
+    // Avoid saving the item again after it is deleted
+    if (item.id == _unsavedSearchHistoryItem?.id) {
+      _unsavedSearchHistoryItem = null;
+    }
+    if (item.id == _currentSearchHistoryItem?.id) {
+      _currentSearchHistoryItem = null;
+    }
+    // By id as the text may have changed since the list was last built
+    searchHistory.removeWhere((e) => e.id == item.id);
+    _dictionaryService.deleteSearchHistoryItem(item);
+  }
+
+  /// Saves the item once typing pauses instead of for every typed character.
+  void _scheduleSearchHistorySave(SearchHistoryItem item) {
+    _unsavedSearchHistoryItem = item;
+    _searchHistorySaveTimer?.cancel();
+    _searchHistorySaveTimer =
+        Timer(_searchHistorySaveDelay, _saveSearchHistoryItem);
+  }
+
+  void _saveSearchHistoryItem() {
+    _searchHistorySaveTimer?.cancel();
+    final item = _unsavedSearchHistoryItem;
+    if (item == null) return;
+    _unsavedSearchHistoryItem = null;
+    _dictionaryService.setSearchHistoryItem(item);
+  }
+
   Future<void> loadSearchHistory() async {
+    // The history was deleted or replaced, so do not add to it
+    _unsavedSearchHistoryItem = null;
     searchHistory = await _dictionaryService.getSearchHistory();
+    // An item created while loading could have the id of a loaded item
+    _unsavedSearchHistoryItem = null;
     _currentSearchHistoryItem = null;
     notifyListeners();
   }
@@ -201,9 +243,7 @@ class SearchViewModel extends FutureViewModel {
 
   void navigateToTextAnalysis({String? text}) {
     if (text != null && _currentSearchHistoryItem != null) {
-      searchHistory.removeAt(0);
-      _dictionaryService.deleteSearchHistoryItem(_currentSearchHistoryItem!);
-      _currentSearchHistoryItem = null;
+      _removeSearchHistoryItem(_currentSearchHistoryItem!);
     }
 
     _navigationService.navigateTo(

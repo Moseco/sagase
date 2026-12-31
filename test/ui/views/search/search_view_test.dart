@@ -33,6 +33,10 @@ void main() {
       unregisterServices();
     });
 
+    // Search history is saved after a delay, which has to pass before a test ends
+    Future<void> waitForHistorySave(WidgetTester tester) =>
+        tester.pump(const Duration(milliseconds: 500));
+
     void setClipboard(WidgetTester tester, String text) {
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
@@ -60,6 +64,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(TextField, "mother's day"), findsOne);
       verify(dictionaryService.searchDictionary("mother's day", any)).called(1);
+      await waitForHistorySave(tester);
     });
 
     testWidgets('Pasted text has the same limit as typed text', (tester) async {
@@ -70,6 +75,7 @@ void main() {
       await tester.tap(find.text('Paste'));
       await tester.pumpAndSettle();
       verify(dictionaryService.searchDictionary('猫' * 1000, any)).called(1);
+      await waitForHistorySave(tester);
     });
 
     testWidgets('Text selected in an image is searched the same as typed text',
@@ -107,6 +113,7 @@ void main() {
           .onTextSelected!('mother’s\nday');
       expect(searchController.text, "mother's day");
       verify(dictionaryService.searchDictionary("mother's day", any)).called(1);
+      await waitForHistorySave(tester);
     });
   });
 }
