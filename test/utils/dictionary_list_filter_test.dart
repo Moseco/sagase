@@ -113,6 +113,54 @@ void main() {
       expect(vocabIds('shoku'), isEmpty);
     });
 
+    test('romaji with and without an apostrophe after ん', () {
+      final friday = _vocab(
+        5,
+        writings: ['金曜日'],
+        readings: [('きんようび', 'kinyoubi')],
+        definitions: ['Friday'],
+      );
+      final unknown = _vocab(
+        6,
+        writings: ['知らない'],
+        readings: [('しらない', 'shiranai')],
+        definitions: ["I don't know"],
+      );
+      List<int> ids(String query) => const DictionaryListFilter()
+          .filterVocab([friday, unknown], query)
+          .map((e) => e.id)
+          .toList();
+
+      expect(ids('kinyoubi'), [5]);
+      expect(ids("kin'youbi"), [5]);
+      expect(ids("kin'you"), [5]);
+      expect(ids("don't"), [6]);
+    });
+
+    test('romaji with and without a hyphen for a long vowel', () {
+      final ramen = _vocab(
+        5,
+        writings: ['拉麺'],
+        readings: [('ラーメン', 'raamen'), ('らーめん', 'raamen')],
+        definitions: ['ramen'],
+      );
+      final email = _vocab(
+        6,
+        writings: ['電子メール'],
+        readings: [('でんしメール', 'denshimeeru')],
+        definitions: ['e-mail'],
+      );
+      List<int> ids(String query) => const DictionaryListFilter()
+          .filterVocab([ramen, email], query)
+          .map((e) => e.id)
+          .toList();
+
+      expect(ids('raamen'), [5]);
+      expect(ids('ra-men'), [5]);
+      expect(ids('ra-'), [5]);
+      expect(ids('e-mail'), [6]);
+    });
+
     test('english matches the start of definition words', () {
       expect(vocabIds('eat'), [1]);
       expect(vocabIds('japanese cui'), [2]);

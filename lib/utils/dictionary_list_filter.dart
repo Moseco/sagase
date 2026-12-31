@@ -102,12 +102,15 @@ class DictionaryListFilter {
 
 class _Query {
   final String text;
+  final String romaji;
   final bool isRomaji;
   final String hiragana;
   final List<RegExp> _wordRegExps;
 
   _Query(this.text)
-      : isRomaji = _kanaKit.isRomaji(text),
+      // Not for English, which has words like "don't" and "e-mail"
+      : romaji = text.normalizeRomaji(),
+        isRomaji = _kanaKit.isRomaji(text),
         // Converted through katakana so that ー becomes a vowel like it does in
         // the search forms, even when typed as hiragana (ばたー)
         hiragana = _kanaKit.toHiragana(_kanaKit.toKatakana(text)),
@@ -116,8 +119,8 @@ class _Query {
             RegExp(r'\b' + RegExp.escape(word), caseSensitive: false),
         ];
 
-  bool matchesRomaji(String romaji, String? simplified) =>
-      romaji.startsWith(text) || (simplified?.startsWith(text) ?? false);
+  bool matchesRomaji(String reading, String? simplified) =>
+      reading.startsWith(romaji) || (simplified?.startsWith(romaji) ?? false);
 
   bool matchesJapanese(String japanese, String? searchForm) =>
       japanese.contains(text) || (searchForm ?? japanese).contains(hiragana);

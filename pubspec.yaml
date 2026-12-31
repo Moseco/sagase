@@ -20,7 +20,7 @@ dependencies:
   sagase_dictionary:
     git:
       url: https://github.com/Moseco/sagase_dictionary
-      ref: 'c19aa57'
+      ref: '8c24532'
 
   # State management
   stacked: ^3.5.0
@@ -62,7 +62,10 @@ dependencies:
   isar_community_flutter_libs:
     version: *isar_version
   path_provider: ^2.0.15
-  kana_kit: ^2.1.1
+  kana_kit:
+    git:
+      url: https://github.com/Moseco/kana_kit
+      ref: 'abcceb7'
   async: ^2.11.0
   archive: ^4.0.5
   google_mlkit_digital_ink_recognition:

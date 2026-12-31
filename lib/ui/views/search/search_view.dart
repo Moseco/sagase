@@ -6,6 +6,7 @@ import 'package:sagase/app/app.locator.dart';
 import 'package:sagase/ui/widgets/kanji_list_item_large.dart';
 import 'package:sagase/ui/widgets/proper_noun_list_item.dart';
 import 'package:sagase/utils/enum_utils.dart';
+import 'package:sagase/utils/search_text_formatter.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'package:sagase/ui/widgets/hand_writing_canvas.dart';
 import 'package:sagase/ui/widgets/home_header.dart';
@@ -175,17 +176,7 @@ class _SearchTextField extends ViewModelWidget<SearchViewModel> {
                       : keyboardFocusNode,
                   controller: searchController,
                   onChanged: viewModel.searchOnChange,
-                  inputFormatters: [
-                    LengthLimitingTextInputFormatter(1000),
-                    FilteringTextInputFormatter.deny(
-                      RegExp(r'‘|’'),
-                      replacementString: '\'',
-                    ),
-                    FilteringTextInputFormatter.deny(
-                      RegExp(r'“|”'),
-                      replacementString: '"',
-                    ),
-                  ],
+                  inputFormatters: searchInputFormatters,
                   decoration: InputDecoration(
                     hintText: viewModel.searchFilter.displayTitle,
                     contentPadding: const EdgeInsets.symmetric(
@@ -324,7 +315,7 @@ class _SearchHistory extends ViewModelWidget<SearchViewModel> {
                   onPressed: () async {
                     final cdata = await Clipboard.getData(Clipboard.kTextPlain);
                     if (cdata?.text != null) {
-                      final text = cdata!.text!.replaceAll('\n', '');
+                      final text = formatSearchText(cdata!.text!);
                       searchController.text = text;
                       searchController.selection = TextSelection.fromPosition(
                           TextPosition(offset: text.length));

@@ -201,14 +201,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.0.4"
-  checks:
-    dependency: transitive
-    description:
-      name: checks
-      sha256: "9c360a078576950976c9045fe28392dfb5f3b0b648ae897e8c1fe307a6ffbed2"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.3.2"
   clock:
     dependency: transitive
     description:
@@ -944,10 +936,11 @@ packages:
   kana_kit:
     dependency: "direct main"
     description:
-      name: kana_kit
-      sha256: "4e99cfddae947971c327ef3d8d82d35cf036c046c7f460583785d48c0f777fa3"
-      url: "https://pub.dev"
-    source: hosted
+      path: "."
+      ref: abcceb7
+      resolved-ref: abcceb74f4357b7a91c9a4afbb8b15257af3625e
+      url: "https://github.com/Moseco/kana_kit"
+    source: git
     version: "2.1.1"
   keyboard_actions:
     dependency: "direct main"
@@ -1267,8 +1260,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: c19aa57
-      resolved-ref: c19aa57a27d8d5316a38ae5e52a5d8f9e25bcd65
+      ref: "8c24532"
+      resolved-ref: "8c245324472d904bc26e680201df36347f8d0a29"
       url: "https://github.com/Moseco/sagase_dictionary"
     source: git
     version: "1.0.0"
