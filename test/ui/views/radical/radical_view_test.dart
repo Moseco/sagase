@@ -24,7 +24,6 @@ void main() {
             frequency: null,
             jlpt: null,
             strokes: null,
-            compounds: null,
           ),
         ],
       );
@@ -82,7 +81,6 @@ void main() {
             frequency: null,
             jlpt: null,
             strokes: null,
-            compounds: null,
           ),
         ],
       );

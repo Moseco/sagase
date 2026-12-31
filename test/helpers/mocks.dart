@@ -106,6 +106,7 @@ MockDictionaryService getAndRegisterDictionaryService({
   DictionaryStatus? open,
   ImportResult? importDatabase,
   List<Vocab>? getVocabList,
+  List<Vocab>? getVocabUsingKanji,
   List<Kanji>? getKanjiList,
   List<Grammar>? getGrammarList,
   List<DictionaryItemIdsResult>? watchMyDictionaryListItems,
@@ -132,6 +133,8 @@ MockDictionaryService getAndRegisterDictionaryService({
   when(service.importDatabase(any)).thenAnswer((_) async => importDatabase!);
   when(service.close()).thenAnswer((_) async {});
   when(service.getVocabList(any)).thenAnswer((_) async => getVocabList!);
+  when(service.getVocabUsingKanji(any, limit: anyNamed('limit')))
+      .thenAnswer((_) async => getVocabUsingKanji!);
   when(service.getKanjiList(any)).thenAnswer((_) async => getKanjiList!);
   when(service.getGrammarList(any)).thenAnswer((_) async => getGrammarList!);
   when(service.watchMyDictionaryListItems(any))

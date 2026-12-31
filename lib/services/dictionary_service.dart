@@ -138,8 +138,8 @@ class DictionaryService {
     return _database.vocabsDao.getAll(list, frontType: frontType);
   }
 
-  Future<List<Vocab>> getVocabUsingKanji(String kanji) async {
-    return _database.vocabsDao.getUsingKanji(kanji);
+  Future<List<Vocab>> getVocabUsingKanji(String kanji, {int? limit}) async {
+    return _database.vocabsDao.getUsingKanji(kanji, limit: limit);
   }
 
   Future<List<Vocab>> getVocabByJapaneseTextToken(
