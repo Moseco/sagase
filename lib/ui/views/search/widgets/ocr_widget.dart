@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sagase/ui/widgets/camera_viewfinder.dart';
 import 'package:sagase/ui/widgets/hand_writing_canvas.dart';
 import 'package:sagase/ui/widgets/ocr_image.dart';
+import 'package:sagase/utils/search_text_formatter.dart';
 import 'package:stacked/stacked.dart';
 
 import '../search_viewmodel.dart';
@@ -92,7 +93,7 @@ class OcrWidget extends ViewModelWidget<SearchViewModel> {
                         image: viewModel.image!,
                         onImageError: viewModel.handleImageError,
                         onTextSelected: (text) {
-                          text = text.replaceAll('\n', '');
+                          text = formatSearchText(text);
                           searchController.text = text;
                           viewModel.handleTextSelected(text);
                         },
