@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mockito/mockito.dart';
 import 'package:sagase/ui/views/kanji/kanji_view.dart';
+import 'package:sagase/ui/widgets/vocab_list_item.dart';
 import 'package:sagase_dictionary/sagase_dictionary.dart';
 
 import '../../../helpers/common/kanji_data.dart';
@@ -10,6 +14,35 @@ void main() {
   group('KanjiViewTest', () {
     setUp(() => registerServices());
     tearDown(() => unregisterServices());
+
+    Vocab createVocab(int id, String writing) {
+      return Vocab(id: id, pos: null, common: true, frequencyScore: 0)
+        ..writings = [
+          VocabWriting(
+            id: id,
+            vocabId: id,
+            writing: writing,
+            primaryPair: true,
+          ),
+        ]
+        ..readings = [
+          VocabReading(
+            id: id,
+            vocabId: id,
+            reading: 'たんてい',
+            readingRomaji: 'tantei',
+            primaryPair: true,
+          ),
+        ]
+        ..definitions = [
+          VocabDefinition(
+            id: id,
+            vocabId: id,
+            definition: 'detective; investigator; sleuth',
+            waseieigo: false,
+          ),
+        ];
+    }
 
     testWidgets('Low information kanji', (tester) async {
       getAndRegisterDictionaryService(
@@ -23,6 +56,7 @@ void main() {
           reading: 'かめ',
           variants: ['亀'],
         ),
+        getVocabUsingKanji: [],
       );
 
       await tester.pumpWidget(
@@ -39,7 +73,6 @@ void main() {
               frequency: null,
               jlpt: null,
               strokes: null,
-              compounds: null,
             ),
           ),
         ),
@@ -90,7 +123,6 @@ void main() {
             frequency: null,
             jlpt: null,
             strokes: null,
-            compounds: null,
           ),
           Kanji(
             id: '木'.kanjiCodePoint(),
@@ -103,42 +135,9 @@ void main() {
             frequency: null,
             jlpt: null,
             strokes: null,
-            compounds: null,
           ),
         ],
-        getVocabList: [
-          Vocab(
-            id: 0,
-            pos: null,
-            common: true,
-            frequencyScore: 0,
-          )
-            ..writings = [
-              const VocabWriting(
-                id: 0,
-                vocabId: 0,
-                writing: '探偵',
-                primaryPair: true,
-              ),
-            ]
-            ..readings = [
-              const VocabReading(
-                id: 0,
-                vocabId: 0,
-                reading: 'たんてい',
-                readingRomaji: 'tantei',
-                primaryPair: true,
-              ),
-            ]
-            ..definitions = [
-              const VocabDefinition(
-                id: 0,
-                vocabId: 0,
-                definition: 'detective; investigator; sleuth',
-                waseieigo: false,
-              ),
-            ],
-        ],
+        getVocabUsingKanji: [createVocab(0, '探偵')],
       );
 
       await tester.pumpWidget(MaterialApp(home: KanjiView(getKanjiBasic())));
@@ -179,6 +178,7 @@ void main() {
           meaning: 'two',
           reading: 'ニ',
         ),
+        getVocabUsingKanji: [],
       );
 
       await tester.pumpWidget(
@@ -195,7 +195,6 @@ void main() {
               frequency: null,
               jlpt: null,
               strokes: null,
-              compounds: null,
             ),
           ),
         ),
@@ -204,6 +203,89 @@ void main() {
 
       expect(find.text('亜'), findsOne);
       expect(find.text('7-9\nGrade'), findsOne);
+    });
+
+    group('Compounds', () {
+      Future<MockDictionaryService> pumpKanjiView(
+        WidgetTester tester,
+        Future<List<Vocab>> vocabList,
+      ) async {
+        // Tall enough to build the whole page
+        tester.view.physicalSize = const Size(1000, 5000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+
+        final dictionaryService = getAndRegisterDictionaryService(
+          getMyDictionaryListsContainingDictionaryItem: [],
+          getRadical: const Radical(
+            id: 0,
+            radical: '一',
+            kangxiId: 1,
+            strokeCount: 1,
+            meaning: 'one',
+            reading: 'いち',
+          ),
+        );
+        when(dictionaryService.getVocabUsingKanji(any,
+                limit: anyNamed('limit')))
+            .thenAnswer((_) => vocabList);
+        await tester.pumpWidget(MaterialApp(home: KanjiView(getKanji1())));
+        return dictionaryService;
+      }
+
+      Future<List<Vocab>> createVocabList(int count) async => [
+            for (int i = 1; i <= count; i++) createVocab(i, '一$i'),
+          ];
+
+      testWidgets('Hidden without vocab', (tester) async {
+        await pumpKanjiView(tester, createVocabList(0));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Radical #1 - one'), findsOne);
+        expect(find.text('Compounds'), findsNothing);
+        expect(find.byType(VocabListItem), findsNothing);
+        expect(find.text('Show all'), findsNothing);
+      });
+
+      testWidgets('Hidden until vocab are loaded', (tester) async {
+        final vocabCompleter = Completer<List<Vocab>>();
+        await pumpKanjiView(tester, vocabCompleter.future);
+        await tester.pump();
+
+        expect(find.text('Radical #1 - one'), findsOne);
+        expect(find.text('Compounds'), findsNothing);
+
+        vocabCompleter.complete(createVocabList(1));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Compounds'), findsOne);
+        expect(find.byType(VocabListItem), findsOne);
+      });
+
+      testWidgets('10 vocab are all shown', (tester) async {
+        await pumpKanjiView(tester, createVocabList(10));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Compounds'), findsOne);
+        expect(find.byType(VocabListItem), findsNWidgets(10));
+        expect(find.text('Show all'), findsNothing);
+      });
+
+      testWidgets('11th vocab is not shown but adds show all', (tester) async {
+        final dictionaryService =
+            await pumpKanjiView(tester, createVocabList(11));
+        await tester.pumpAndSettle();
+
+        verify(dictionaryService.getVocabUsingKanji('一', limit: 11)).called(1);
+        expect(find.text('Compounds'), findsOne);
+        expect(
+          tester
+              .widgetList<VocabListItem>(find.byType(VocabListItem))
+              .map((e) => e.vocab.id),
+          [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+        );
+        expect(find.text('Show all'), findsOne);
+      });
     });
   });
 }

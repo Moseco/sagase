@@ -18,29 +18,6 @@ class KanjiCompoundsViewModel extends FutureViewModel {
   @override
   Future<void> futureToRun() async {
     vocabList = await _dictionaryService.getVocabUsingKanji(kanji.kanji);
-
-    List<Vocab> onlyKanji = [];
-    List<Vocab> inPrimaryWriting = [];
-    List<Vocab> other = [];
-    List<Vocab> searchOnly = [];
-
-    for (var vocab in vocabList) {
-      // Sort by where in compound kanji appears
-      // Search-only writings are not shown so vocab with the kanji only in those go last
-      // (same order as the compounds included with the kanji)
-      final writings = vocab.regularWritings;
-      if (!writings.any((e) => e.writing.contains(kanji.kanji))) {
-        searchOnly.add(vocab);
-      } else if (writings[0].writing == kanji.kanji) {
-        onlyKanji.add(vocab);
-      } else if (writings[0].writing.contains(kanji.kanji)) {
-        inPrimaryWriting.add(vocab);
-      } else {
-        other.add(vocab);
-      }
-    }
-
-    vocabList = onlyKanji + inPrimaryWriting + other + searchOnly;
   }
 
   void navigateToVocab(Vocab vocab, int index) {

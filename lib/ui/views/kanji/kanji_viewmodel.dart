@@ -16,6 +16,8 @@ import 'package:sagase_dictionary/sagase_dictionary.dart';
 import 'kanji_view.dart';
 
 class KanjiViewModel extends FutureViewModel {
+  static const _maxCompoundPreviews = 10;
+
   final _dictionaryService = locator<DictionaryService>();
   final _navigationService = locator<NavigationService>();
   final _bottomSheetService = locator<BottomSheetService>();
@@ -30,6 +32,7 @@ class KanjiViewModel extends FutureViewModel {
   Radical? radical;
   List<Kanji>? components;
   List<Vocab>? compoundPreviewList;
+  bool hasMoreCompounds = false;
 
   List<int> _myDictionaryListsContainingKanji = [];
   bool get inMyDictionaryList => _myDictionaryListsContainingKanji.isNotEmpty;
@@ -55,11 +58,14 @@ class KanjiViewModel extends FutureViewModel {
       rebuildUi();
     }
 
-    if (kanji.compounds != null) {
-      compoundPreviewList =
-          await _dictionaryService.getVocabList(kanji.compounds!);
-      rebuildUi();
-    }
+    // Get one more than is shown to know if there are others
+    final compounds = await _dictionaryService.getVocabUsingKanji(
+      kanji.kanji,
+      limit: _maxCompoundPreviews + 1,
+    );
+    compoundPreviewList = compounds.take(_maxCompoundPreviews).toList();
+    hasMoreCompounds = compounds.length > _maxCompoundPreviews;
+    rebuildUi();
   }
 
   void _startWatcher() {

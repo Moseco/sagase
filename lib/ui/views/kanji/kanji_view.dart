@@ -275,7 +275,8 @@ class KanjiView extends StackedView<KanjiViewModel> {
                     ),
                   ),
                 ),
-              if (kanji.compounds != null) const _Compounds(),
+              if (viewModel.compoundPreviewList?.isNotEmpty ?? false)
+                const _Compounds(),
               const BottomPaddingSpacer(),
             ],
           ),
@@ -354,31 +355,7 @@ class _Compounds extends ViewModelWidget<KanjiViewModel> {
 
   @override
   Widget build(BuildContext context, KanjiViewModel viewModel) {
-    late List<Widget> children;
-    if (viewModel.compoundPreviewList == null) {
-      children = [const ListItemLoading(showLeading: true)];
-    } else {
-      children = [
-        VocabListItem(
-            vocab: viewModel.compoundPreviewList![0],
-            onPressed: () =>
-                viewModel.navigateToVocab(viewModel.compoundPreviewList![0])),
-      ];
-
-      for (int i = 1; i < viewModel.compoundPreviewList!.length; i++) {
-        children.addAll([
-          const Divider(
-            height: 1,
-            indent: 8,
-            endIndent: 8,
-          ),
-          VocabListItem(
-              vocab: viewModel.compoundPreviewList![i],
-              onPressed: () =>
-                  viewModel.navigateToVocab(viewModel.compoundPreviewList![i])),
-        ]);
-      }
-    }
+    final compounds = viewModel.compoundPreviewList!;
 
     return SelectionContainer.disabled(
       child: CardWithTitleSection(
@@ -387,10 +364,24 @@ class _Compounds extends ViewModelWidget<KanjiViewModel> {
           children: [
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Column(children: children),
+              child: Column(
+                children: [
+                  for (int i = 0; i < compounds.length; i++) ...[
+                    if (i != 0)
+                      const Divider(
+                        height: 1,
+                        indent: 8,
+                        endIndent: 8,
+                      ),
+                    VocabListItem(
+                      vocab: compounds[i],
+                      onPressed: () => viewModel.navigateToVocab(compounds[i]),
+                    ),
+                  ],
+                ],
+              ),
             ),
-            if (viewModel.compoundPreviewList != null &&
-                viewModel.kanji.compounds!.length == 10)
+            if (viewModel.hasMoreCompounds)
               TextButton(
                 onPressed: viewModel.showAllCompounds,
                 child: const Text('Show all'),

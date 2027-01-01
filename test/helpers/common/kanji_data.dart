@@ -13,7 +13,6 @@ Kanji getKanji1() => Kanji(
       strokes: [
         //
       ],
-      compounds: null,
     );
 
 Kanji getKanjiBasic() => Kanji(
@@ -39,7 +38,6 @@ Kanji getKanjiBasic() => Kanji(
         'M64.09,54.97c0,1.28-0.99,3.42-1.96,5C56.69,68.9,49.75,77.5,39.73,84.1',
         'M66.78,55.3c3.6,4.33,14.47,15.89,21.46,23.2c1.72,1.8,5.51,5,7.78,6.55',
       ],
-      compounds: [1418380],
     )
       ..kunReadings = [
         KanjiReading(
